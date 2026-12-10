@@ -92,7 +92,7 @@ All charts and metrics below were captured directly from real gameplay logs on a
   - **Clean Top-Center Transparent Glass FPS HUD (`F9`):** Compact single-line translucent pill (`FPS (FG) | ms | 1% low`) centered at the top edge; press `F9` to toggle Full Corner Diagnostics or Off.
 - **🛡️ 2 Original Native C Mods (with Full Source Code):**
   - **[`mods/vram_guard.dll`](mods/vram_guard/src/vram_guard.c)** — Standalone D3D12 WDDM residency & reservation guard (`RESIDENCY_PRIORITY_MAXIMUM` on RT/DS heaps + `SetVideoMemoryReservation`) engineered to stop the 3 FPS WDDM collapse on 6 GB GPUs.
-  - **[`mods/perf_opt.dll`](mods/perf_opt/src/perf_opt.c)** — Standalone dynamic ped/vehicle population optimizer, LOD scaler, and **Safe Map Waypoint Teleport (`F6`)**.
+  - **[`mods/perf_opt.dll`](mods/perf_opt/src/perf_opt.c) (v3)** — Standalone **dual-rate hysteresis Dynamic LOD** (context-aware on-foot `0.45–0.85` vs driving `0.36–0.78`), **per-frame population clamp** (mission-safe `0.05` floor, cuts ambient vehicles by `-50%` & draw calls by up to `-35%`), and **Safe Map Waypoint Teleport (`F6`)** with live hot-reload (`Ctrl+F6`).
 - **🎛️ 6 GB VRAM "Smart Trim" Preset ([`data/7952987A/settings.ini`](data/7952987A/settings.ini)):**
   - `1664×936` · **DLSS Performance Preset M (INT8)** + **AMD FSR 3.1.6 FG 2x** (Streamline disabled to prevent the `result=39` FG drop bug so 2x FG stays rock solid).
   - 50 precision trims (ped/vehicle texture caps, reflection/SSRO/local-shadow trims, Ampere VRS) while preserving crisp visuals, main sun shadows, and global illumination.

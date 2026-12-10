@@ -121,9 +121,15 @@ static const uint8_t SIG_SET_ENTITY_VEL[16] = {
  * Native ABI Types
  * -------------------------------------------------------------------------- */
 
+#ifdef _MSC_VER
+typedef __declspec(align(16)) struct AlignedVec4 {
+    float v[4];
+} AlignedVec4;
+#else
 typedef struct __attribute__((aligned(16))) AlignedVec4 {
     float v[4];
 } AlignedVec4;
+#endif
 
 typedef void     (*loop_orig_fn)(void);
 typedef void     (*override_lod_fn)(float scale);
@@ -146,6 +152,7 @@ typedef struct PerfConfig {
     int auto_tp_waypoint;
 
     int dynamic_population;
+    int per_frame_pop_clamp;
     int ped_low_count;
     int ped_soft_cap;
     float ped_base_density;
@@ -158,6 +165,8 @@ typedef struct PerfConfig {
     int dynamic_lod;
     float lod_max;
     float lod_min;
+    float veh_lod_max;
+    float veh_lod_min;
     float target_frame_ms;
 } PerfConfig;
 
@@ -224,6 +233,7 @@ static float g_auto_last_x = 0.0f;
 static float g_auto_last_y = 0.0f;
 
 static ULONGLONG g_last_pop_ms = 0;
+static ULONGLONG g_last_veh_check_ms = 0;
 static ULONGLONG g_last_status_ms = 0;
 static uint32_t g_last_peds = 0;
 static uint32_t g_last_peds_max = 0;
@@ -231,11 +241,17 @@ static uint32_t g_last_vehs = 0;
 static uint32_t g_last_vehs_max = 0;
 static float g_last_ped_mult = 1.0f;
 static float g_last_veh_mult = 1.0f;
+static float g_target_ped_mult = 0.10f;
+static float g_target_veh_mult = 0.10f;
+static bool g_in_vehicle_cached = false;
 
 static LARGE_INTEGER g_qpc_freq = {0};
 static LARGE_INTEGER g_last_qpc = {0};
-static double g_ema_ms = 33.3;
+static double g_ema_ms = 32.0;
+static double g_ema_fast_ms = 32.0;
 static float g_cur_lod = 0.65f;
+static float g_eff_lod_min = 0.45f;
+static float g_eff_lod_max = 0.85f;
 
 /* --------------------------------------------------------------------------
  * Logging Helper
@@ -377,19 +393,22 @@ static void set_default_config(PerfConfig* c) {
     c->auto_tp_waypoint = 0;
 
     c->dynamic_population = 1;
-    c->ped_low_count = 85;
-    c->ped_soft_cap = 150;
-    c->ped_base_density = 0.22f;
-    c->ped_min_density = 0.08f;
-    c->veh_low_count = 200;
-    c->veh_soft_cap = 310;
-    c->veh_base_density = 0.18f;
-    c->veh_min_density = 0.08f;
+    c->per_frame_pop_clamp = 1;
+    c->ped_low_count = 20;
+    c->ped_soft_cap = 45;
+    c->ped_base_density = 0.10f;
+    c->ped_min_density = 0.05f;
+    c->veh_low_count = 40;
+    c->veh_soft_cap = 90;
+    c->veh_base_density = 0.10f;
+    c->veh_min_density = 0.05f;
 
     c->dynamic_lod = 1;
-    c->lod_max = 0.72f;
+    c->lod_max = 0.85f;
     c->lod_min = 0.45f;
-    c->target_frame_ms = 32.5f;
+    c->veh_lod_max = 0.78f;
+    c->veh_lod_min = 0.36f;
+    c->target_frame_ms = 32.0f;
 }
 
 static char* trim_ws(char* s) {
@@ -454,6 +473,7 @@ static void load_ini(void) {
                                 else if (_stricmp(k, "waypoint_teleport_enabled") == 0) c.waypoint_teleport_enabled = atoi(v) ? 1 : 0;
                                 else if (_stricmp(k, "auto_tp_waypoint") == 0) c.auto_tp_waypoint = atoi(v) ? 1 : 0;
                                 else if (_stricmp(k, "dynamic_population") == 0) c.dynamic_population = atoi(v) ? 1 : 0;
+                                else if (_stricmp(k, "per_frame_pop_clamp") == 0) c.per_frame_pop_clamp = atoi(v) ? 1 : 0;
                                 else if (_stricmp(k, "ped_low_count") == 0) c.ped_low_count = atoi(v);
                                 else if (_stricmp(k, "ped_soft_cap") == 0) c.ped_soft_cap = atoi(v);
                                 else if (_stricmp(k, "ped_base_density") == 0) c.ped_base_density = (float)atof(v);
@@ -467,6 +487,8 @@ static void load_ini(void) {
                                 else if (_stricmp(k, "dynamic_lod") == 0) c.dynamic_lod = atoi(v) ? 1 : 0;
                                 else if (_stricmp(k, "lod_max") == 0) c.lod_max = (float)atof(v);
                                 else if (_stricmp(k, "lod_min") == 0) c.lod_min = (float)atof(v);
+                                else if (_stricmp(k, "veh_lod_max") == 0) c.veh_lod_max = (float)atof(v);
+                                else if (_stricmp(k, "veh_lod_min") == 0) c.veh_lod_min = (float)atof(v);
                                 else if (_stricmp(k, "lod_mission_min") == 0) { (void)v; }
                                 else if (_stricmp(k, "target_frame_ms") == 0) c.target_frame_ms = (float)atof(v);
                             }
@@ -493,6 +515,8 @@ static void load_ini(void) {
 
     c.lod_min = clampf_val(c.lod_min, 0.25f, 1.5f);
     c.lod_max = clampf_val(c.lod_max, c.lod_min, 2.0f);
+    c.veh_lod_min = clampf_val(c.veh_lod_min, 0.25f, 1.5f);
+    c.veh_lod_max = clampf_val(c.veh_lod_max, c.veh_lod_min, 2.0f);
     c.target_frame_ms = clampf_val(c.target_frame_ms, 10.0f, 100.0f);
 
     if (g_cfg_lock_init) EnterCriticalSection(&g_cfg_lock);
@@ -849,54 +873,96 @@ static float compute_soft_cap_mult(uint32_t count, int low_c, int cap_c, float b
 
 static void step_population(const PerfConfig* cfg, ULONGLONG now_ms) {
     if (!cfg->enabled || !cfg->dynamic_population || !g_pools_ok) return;
-    if (now_ms - g_last_pop_ms < 500ULL) return;
-    g_last_pop_ms = now_ms;
 
-    uint32_t peds = 0, pmax = 0, vehs = 0, vmax = 0;
-    bool got_p = read_pool_counts_cached(RVA_PED_POOL, &g_cached_ped_pool, &peds, &pmax);
-    bool got_v = read_pool_counts_cached(RVA_VEHICLE_POOL, &g_cached_veh_pool, &vehs, &vmax);
-    if (got_p) { g_last_peds = peds; g_last_peds_max = pmax; }
-    if (got_v) { g_last_vehs = vehs; g_last_vehs_max = vmax; }
+    if (now_ms - g_last_pop_ms >= 250ULL) {
+        g_last_pop_ms = now_ms;
 
-    float p_mult = cfg->ped_base_density;
-    float v_mult = cfg->veh_base_density;
+        uint32_t peds = 0, pmax = 0, vehs = 0, vmax = 0;
+        bool got_p = read_pool_counts_cached(RVA_PED_POOL, &g_cached_ped_pool, &peds, &pmax);
+        bool got_v = read_pool_counts_cached(RVA_VEHICLE_POOL, &g_cached_veh_pool, &vehs, &vmax);
+        if (got_p) { g_last_peds = peds; g_last_peds_max = pmax; }
+        if (got_v) { g_last_vehs = vehs; g_last_vehs_max = vmax; }
 
-    if (got_p) {
-        p_mult = compute_soft_cap_mult(peds, cfg->ped_low_count, cfg->ped_soft_cap,
-                                       cfg->ped_base_density, cfg->ped_min_density);
+        float p_mult = cfg->ped_base_density;
+        float v_mult = cfg->veh_base_density;
+
+        if (got_p) {
+            p_mult = compute_soft_cap_mult(peds, cfg->ped_low_count, cfg->ped_soft_cap,
+                                           cfg->ped_base_density, cfg->ped_min_density);
+        }
+        if (got_v) {
+            v_mult = compute_soft_cap_mult(vehs, cfg->veh_low_count, cfg->veh_soft_cap,
+                                           cfg->veh_base_density, cfg->veh_min_density);
+        }
+
+        /* Extra frame-time pressure: if sustained frame time exceeds target, clamp smoothly to safe floor */
+        if (g_ema_ms >= (double)cfg->target_frame_ms + 2.0) {
+            p_mult = cfg->ped_min_density;
+            v_mult = cfg->veh_min_density;
+        }
+
+        g_target_ped_mult = p_mult;
+        g_target_veh_mult = v_mult;
+        write_density_mults(g_target_ped_mult, g_target_veh_mult);
+    } else if (cfg->per_frame_pop_clamp) {
+        /* Re-assert density multipliers every frame so zone scripts cannot override them mid-interval */
+        write_density_mults(g_target_ped_mult, g_target_veh_mult);
     }
-    if (got_v) {
-        v_mult = compute_soft_cap_mult(vehs, cfg->veh_low_count, cfg->veh_soft_cap,
-                                       cfg->veh_base_density, cfg->veh_min_density);
-    }
-
-    write_density_mults(p_mult, v_mult);
 }
 
-static void step_dynamic_lod(const PerfConfig* cfg) {
+static float slew_toward(float cur, float target, float max_step) {
+    if (cur < target) {
+        cur += max_step;
+        return (cur > target) ? target : cur;
+    }
+    if (cur > target) {
+        cur -= max_step;
+        return (cur < target) ? target : cur;
+    }
+    return cur;
+}
+
+static void step_dynamic_lod(const PerfConfig* cfg, uintptr_t ped, ULONGLONG now_ms) {
     if (!cfg->enabled || !cfg->dynamic_lod || !g_sig_lod_ok) return;
+
+    /* Lightweight cached vehicle state check (4 Hz) for context-aware driving vs on-foot LOD bounds */
+    if (now_ms - g_last_veh_check_ms >= 250ULL) {
+        g_last_veh_check_ms = now_ms;
+        g_in_vehicle_cached = (read_current_vehicle(ped) != 0);
+    }
 
     LARGE_INTEGER now_qpc;
     QueryPerformanceCounter(&now_qpc);
     if (g_last_qpc.QuadPart != 0 && g_qpc_freq.QuadPart > 0) {
         double dt_ms = (double)(now_qpc.QuadPart - g_last_qpc.QuadPart) * 1000.0 /
                        (double)g_qpc_freq.QuadPart;
-        if (dt_ms > 1.0 && dt_ms < 250.0) {
-            g_ema_ms = g_ema_ms * 0.92 + dt_ms * 0.08;
+        /* Ignore pause/loading hitches (>120ms) and bogus micro-ticks (<4ms) */
+        if (dt_ms >= 4.0 && dt_ms <= 120.0) {
+            g_ema_fast_ms = g_ema_fast_ms * 0.82 + dt_ms * 0.18;
+            g_ema_ms = g_ema_ms * 0.94 + dt_ms * 0.06;
         }
     }
     g_last_qpc = now_qpc;
 
-    if (g_ema_ms <= (double)cfg->target_frame_ms - 2.0) {
-        g_cur_lod += 0.004f;
-    } else if (g_ema_ms >= (double)cfg->target_frame_ms + 2.0) {
-        double over = (g_ema_ms - (double)cfg->target_frame_ms) / 10.0;
-        if (over > 1.0) over = 1.0;
+    /* Smoothly slew effective LOD bounds between on-foot and driving profiles */
+    float want_min = g_in_vehicle_cached ? cfg->veh_lod_min : cfg->lod_min;
+    float want_max = g_in_vehicle_cached ? cfg->veh_lod_max : cfg->lod_max;
+    g_eff_lod_min = slew_toward(g_eff_lod_min, want_min, 0.005f);
+    g_eff_lod_max = slew_toward(g_eff_lod_max, want_max, 0.005f);
+    if (g_eff_lod_max < g_eff_lod_min) g_eff_lod_max = g_eff_lod_min;
+
+    /* Dual-rate hysteresis controller: drop fast to protect 30 FPS, recover slowly to prevent pop-in flicker */
+    double target = (double)cfg->target_frame_ms;
+    if (g_ema_fast_ms >= target + 1.2) {
+        double over = (g_ema_fast_ms - target) / 10.0;
+        if (over > 1.5) over = 1.5;
         if (over < 0.0) over = 0.0;
-        g_cur_lod -= (float)(0.008 + 0.012 * over);
+        g_cur_lod -= (float)(0.008 + 0.016 * over);
+    } else if (g_ema_fast_ms <= target - 2.0 && g_ema_ms <= target - 1.5) {
+        g_cur_lod += 0.0025f;
     }
 
-    g_cur_lod = clampf_val(g_cur_lod, cfg->lod_min, cfg->lod_max);
+    g_cur_lod = clampf_val(g_cur_lod, g_eff_lod_min, g_eff_lod_max);
     g_override_lod(g_cur_lod);
 }
 
@@ -1042,16 +1108,17 @@ static void perf_opt_on_tick(void) {
 
     /* 2. Dynamic Population & Frame-Time LOD */
     step_population(&cfg, now_ms);
-    step_dynamic_lod(&cfg);
+    step_dynamic_lod(&cfg, ped, now_ms);
 
-    /* 3. Periodic 60s status heartbeat */
+    /* 3. Periodic 30s status heartbeat */
     if (g_last_status_ms == 0) g_last_status_ms = now_ms;
-    if (now_ms - g_last_status_ms >= 60000ULL) {
+    if (now_ms - g_last_status_ms >= 30000ULL) {
         g_last_status_ms = now_ms;
-        mod_logf("Status: peds=%u/%u(mult=%.2f) vehs=%u/%u(mult=%.2f) ema=%.1fms lod=%.2f",
+        mod_logf("Status: peds=%u/%u(mult=%.2f) vehs=%u/%u(mult=%.2f) in_veh=%d ema=%.1f/%.1fms lod=%.2f",
                  g_last_peds, g_last_peds_max, g_last_ped_mult,
                  g_last_vehs, g_last_vehs_max, g_last_veh_mult,
-                 g_ema_ms, g_cur_lod);
+                 g_in_vehicle_cached ? 1 : 0,
+                 g_ema_fast_ms, g_ema_ms, g_cur_lod);
     }
 }
 
@@ -1242,15 +1309,16 @@ static void init_paths_from_module(HMODULE hmod) {
 
 static DWORD WINAPI init_worker_proc(LPVOID param) {
     (void)param;
-    mod_logf("perf_opt.dll v2 initializing (data_dir=%s)", g_data_dir);
+    mod_logf("perf_opt.dll v3 initializing (data_dir=%s)", g_data_dir);
     QueryPerformanceFrequency(&g_qpc_freq);
     load_ini();
-    mod_logf("Config: enabled=%d wp_tp=%d auto_tp=%d dyn_pop=%d (ped %d..%d -> %.2f..%.2f, veh %d..%d -> %.2f..%.2f) dyn_lod=%d (%.2f..%.2f, target=%.1fms)",
+    mod_logf("Config: enabled=%d wp_tp=%d auto_tp=%d dyn_pop=%d(per_frame=%d ped %d..%d -> %.2f..%.2f, veh %d..%d -> %.2f..%.2f) dyn_lod=%d(foot %.2f..%.2f, veh %.2f..%.2f, target=%.1fms)",
              g_cfg.enabled, g_cfg.waypoint_teleport_enabled, g_cfg.auto_tp_waypoint,
-             g_cfg.dynamic_population,
+             g_cfg.dynamic_population, g_cfg.per_frame_pop_clamp,
              g_cfg.ped_low_count, g_cfg.ped_soft_cap, g_cfg.ped_base_density, g_cfg.ped_min_density,
              g_cfg.veh_low_count, g_cfg.veh_soft_cap, g_cfg.veh_base_density, g_cfg.veh_min_density,
-             g_cfg.dynamic_lod, g_cfg.lod_min, g_cfg.lod_max, g_cfg.target_frame_ms);
+             g_cfg.dynamic_lod, g_cfg.lod_min, g_cfg.lod_max, g_cfg.veh_lod_min, g_cfg.veh_lod_max,
+             g_cfg.target_frame_ms);
 
     uintptr_t base = 0;
     for (int attempt = 0; attempt < 600; ++attempt) {
