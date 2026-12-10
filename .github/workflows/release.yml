@@ -93,7 +93,7 @@ jobs:
           - **Audio Crackling & Frame-Pacing Hotfix (`VODKA v0.5.1` `f57e5a4`):**
             - Preserves `THREAD_PRIORITY_TIME_CRITICAL` for the audio mixer and `THREAD_PRIORITY_HIGHEST` for `larp-apu` / `larp-dsp` (fixes audio crackling on busy CPUs).
             - Restores `larp-relay` / `larp-land` to full MMCSS `"Games"` on `>12T` CPUs (`ABOVE_NORMAL` on `<=12T`), restores `1.5 ms` frame-cap `SPIN_MARGIN`, raises `WaitOnAddress` safety-net to `25 ms` (LarpCity `#5602`), and keeps DirectStorage decompression at `BELOW_NORMAL`.
-          - **High-Clarity Driving Draw Distance (`perf_opt.ini`):** Raised dynamic LOD floor to `0.72` (on foot) / `0.68` (driving) with `v0.5.0`'s massive CPU headroom — crisp visibility at high speed (`31.93 avg / 30.0 median FPS` native, `~60–64 FPS` XeSS FG 2x, `0` stalls).
+          - **936p Medium Preset + Full Draw Distance (`LOD 1.00`, `perf_opt.ini` `0.68–1.00`):** Upgraded visual preset (Medium shadows, reflections, volumetrics, materials, and textures) while holding **`31.69 FPS` avg native (`62.6–65.1 FPS` real shown pictures with Intel XeSS 3.0.2 FG 2x)** at `5,227` avg draws (`8,064` peak draws = `28.7 FPS` native!), **`1.449 µs/draw`**, **`0.45 ms` GPU wait (-71%)**, and **`0` stalls**! *(Tip: if your 6 GB VRAM feels tight in long sessions, drop only `texture_detail` to `2 levels down` via `F10`.)*
           - **Massive City CPU Speedup (`VODKA v0.5.0` Waves 1–8) + Intel XeSS 3.0.2 FG 2x (`LARP_XESS_FG=2`):** Verified `33.91 FPS` avg native (`65–71.4 FPS` real shown pictures, `0.1 ms` XeLL latency, `-34.3%` CPU frame prep, `0` stalls).
           - **NVIDIA Visual Fixes + Transparent Top-Center FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar + Menyoo DX12 (`F8`).**
 

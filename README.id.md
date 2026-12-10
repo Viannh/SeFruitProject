@@ -53,7 +53,8 @@ Seluruh grafik dan angka di bawah ini direkam langsung dari sesi bermain nyata p
 | + **6 GB Smart Trim (`settings.ini`)** | `6.671` | **`1,649 µs/draw` (-15,5%)** | `26,43` (`26,8` / `29,7`) | `~52,9–59,4 FPS` | **`0,00 ms`** | `5.962 MiB` (`33 MiB`) | **9,5 dtk** |
 | **57,4-Menit Marathon Nonstop** | `4.499` *(Max `9.851`)* | `9,43 ms` avg | **`27,09` (`27,9` / `30,9`)** | **`~54,2–60 FPS`** | **Med `0,00 ms`** | `5.943 MiB` (`52 MiB`) | **9,5 dtk** |
 | + **Neo Pack (`CARD_RESERVE` + `RECORD_PRIORITY` + `RT_COUNTS`)** | `2.487` *(Interior RT 401 MB)* | `5,53 ms` avg | `29,21` (`30,0` / `30,0`) | `~58,4–60 FPS` | `0,00 ms` | `5.772 MiB` (`223 MiB` free) | `9,1 dtk` |
-| **v1.1.0 (`VODKA v0.5.0` CPU Waves 1–8 + `perf_opt` v3 + Intel XeSS 3.0.2 FG 2x)** | **`3.195`** *(Max `7.297`)* | **`7,30 ms` avg (-34,3%!)** | **`33,91` (`31,0` / `60,0`)** | **`~65–71,4 FPS` XeSS FG 2x** | Med `0,90 ms` | `5.872 MiB` (`123 MiB` free) | **~10 dtk** |
+| **v1.1.0 (`VODKA v0.5.0` CPU Waves 1–8 + `perf_opt` v3 + Intel XeSS 3.0.2 FG 2x)** | `3.195` *(Max `7.297`)* | `7,30 ms` avg (-34,3%) | `33,91` (`31,0` / `60,0`) | `~65–71,4 FPS` XeSS FG 2x | Med `0,90 ms` | `5.872 MiB` (`123 MiB` free) | ~10 dtk |
+| **v1.1.2 (`VODKA v0.5.1` Hotfix + 936p Medium + Draw Distance Penuh `LOD 1.00`)** | **`5.227`** *(Max `8.064`)* | **`7,57 ms` (`1,449 µs/draw`!)** | **`31,69` (`32,0` / `34,8`)** | **`62,6–65,1 FPS` XeSS FG 2x** | **`0,45 ms` (-71%)** | `5.961 MiB` (`34 MiB` free) | **~10 dtk** |
 
 ---
 
