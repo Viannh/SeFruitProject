@@ -87,17 +87,15 @@ jobs:
 
           **Download `$zip`, extract anywhere, and double-click `Play-SeFruitProject.cmd`!**
 
-          ### What's New in $tag (Major Engine Upgrade — `VODKA v0.5.0` Base + Intel XeSS 3.0.2 FG 2x!)
-          > **One-time shader recompile:** Upgrading from `v1.0.x` to `v1.1.0` upgrades the DXIL compiler (`VODKA v0.5.0`). Delete old `cache\shaders` & `cache\pipelines\blobs` once (keep `cache\dstorage` & `data\` saves!), and the launcher automatically compiles the new cache with a progress bar — then switches right back to ~10 s Fast Boot!
+          ### What's New in $tag (`VODKA v0.5.1` Audio & Frame-Pacing Hotfix — 0% Cache Rebuild from `v1.1.0`!)
+          > **Zero cache rebuild from `v1.1.0`:** All `v1.1.0` (`v0.5.0`) compiled shaders and pipeline blobs stay 100% intact! *(If upgrading from `v1.0.x`, delete old `cache\shaders` & `cache\pipelines\blobs` once; keep `cache\dstorage` & `data\` saves.)*
 
-          - **Massive City CPU Speedup (`VODKA v0.5.0` Waves 1–8):** Verified on RTX 3060 Laptop 6 GB + Ryzen 7 6800H:
-            - **Avg Base FPS jumped to `33.91 FPS` native (`~65–71.4 FPS` real shown pictures with Intel XeSS 3.0.2 FG 2x!)** · Median **`31.0 FPS`** · Max **`60.0 FPS`** · **`0.0%` below 20 FPS** · **`0` pipeline stalls**!
-            - **CPU frame prep dropped `-34.3%`** (`11.11 → 7.30 ms` avg) · Peak VRAM `5,872 MiB` (`123 MiB` free).
-          - **Intel XeSS 3.0.2 Super Resolution & Frame Generation (`LARP_XESS_FG=2`):** Auto-downloaded with SHA-256 verification on first run — works on **NVIDIA RTX GPUs & AMD/Intel CPUs** with ultra-smooth frame pacing (`0.1 ms` XeLL latency).
-          - **NVIDIA Visual & Stability Fixes:** Pruned 13 retired glitch shaders (`#109` black objects/tree flicker fixed), fixed RT sunlight leaking indoors (`#66`), RTX 50 white cutscenes (`PR #142`), and commit-headroom worker throttling (`#129`).
-          - **`perf_opt.dll` v3:** Dual-rate hysteresis Dynamic LOD (on-foot `0.45–0.85` vs driving `0.36–0.78`) + per-frame population clamp (`-35%` draw calls, `-50%` ambient vehicles).
-          - **Clean Top-Center Transparent Glass FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar:** Sleek translucent pill above the compass supporting XeSS FG, FSR FG & DLSS FG.
-          - **Menyoo DX12 (`F8`) Bundled:** `dxgi.dll` + `menyooStuff/` by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12).
+          - **Audio Crackling & Frame-Pacing Hotfix (`VODKA v0.5.1` `f57e5a4`):**
+            - Preserves `THREAD_PRIORITY_TIME_CRITICAL` for the audio mixer and `THREAD_PRIORITY_HIGHEST` for `larp-apu` / `larp-dsp` (fixes audio crackling on busy CPUs).
+            - Restores `larp-relay` / `larp-land` to full MMCSS `"Games"` on `>12T` CPUs (`ABOVE_NORMAL` on `<=12T`), restores `1.5 ms` frame-cap `SPIN_MARGIN`, raises `WaitOnAddress` safety-net to `25 ms` (LarpCity `#5602`), and keeps DirectStorage decompression at `BELOW_NORMAL`.
+          - **High-Clarity Driving Draw Distance (`perf_opt.ini`):** Raised dynamic LOD floor to `0.72` (on foot) / `0.68` (driving) with `v0.5.0`'s massive CPU headroom — crisp visibility at high speed (`31.93 avg / 30.0 median FPS` native, `~60–64 FPS` XeSS FG 2x, `0` stalls).
+          - **Massive City CPU Speedup (`VODKA v0.5.0` Waves 1–8) + Intel XeSS 3.0.2 FG 2x (`LARP_XESS_FG=2`):** Verified `33.91 FPS` avg native (`65–71.4 FPS` real shown pictures, `0.1 ms` XeLL latency, `-34.3%` CPU frame prep, `0` stalls).
+          - **NVIDIA Visual Fixes + Transparent Top-Center FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar + Menyoo DX12 (`F8`).**
 
           ### What's Included
           - **`SeFruitProject.exe`** — Portable `x86-64-v3` + Fat LTO + `codegen-units=1` build on `VODKA v0.5.0` with LarpCity Neo patches (`LARP_OPT_RECORD_PRIORITY`, `LARP_NEO_RT_COUNTS_ON_CARD`, `LARP_NEO_CARD_RESERVE`, `LARP_ASYNC_PIPELINES`), compute pipeline preloading, Fast Boot cache progress bar, and transparent top-center FPS HUD.

@@ -25,7 +25,7 @@ SeFruitProject builds on top of the incredible work of the open-source compatibi
 
 - **LarpCity (`larpcity/larp`)** — Core Xbox Series → Windows D3D12 compatibility layer, HLE, shader translator, and pipeline cache (`GPL-3.0-or-later`).
   - Source: https://github.com/larpcity/larp
-- **VODKA (`skuza-oss/vodka` `v0.5.0`)** — Upstream fork basis providing the **v0.5.0 City CPU Speedup (`+27%`, Waves 1–8)**, **Intel XeSS 3.0.2 Super Resolution & Frame Generation (`2x–4x`)**, NVIDIA black-objects/flicker fix (`#109`), RT indoor sunlight leak fix (`#66`), RTX 50 white cutscenes fix (`PR #142`), commit-headroom worker throttling (`#129`), native DualSense adaptive triggers/haptics, DLAA/Ultra Quality, DLSS INT8 integration, and `mods/` DLL loader (`GPL-3.0-or-later`).
+- **VODKA (`skuza-oss/vodka` `v0.5.1`)** — Upstream fork basis providing the **v0.5.0 City CPU Speedup (`+27%`, Waves 1–8)**, **v0.5.1 audio & frame-pacing hotfix (`f57e5a4`)**, **Intel XeSS 3.0.2 Super Resolution & Frame Generation (`2x–4x`)**, NVIDIA black-objects/flicker fix (`#109`), RT indoor sunlight leak fix (`#66`), RTX 50 white cutscenes fix (`PR #142`), commit-headroom worker throttling (`#129`), native DualSense adaptive triggers/haptics, DLAA/Ultra Quality, DLSS INT8 integration, and `mods/` DLL loader (`GPL-3.0-or-later`).
   - Source: https://github.com/skuza-oss/vodka
 - **LarpCity Neo (`larpcity/larpcity-neo`) & Upstream PRs** — Source of the zero-cache-rebuild performance patches ported into `SeFruitProject`:
   - `LARP_OPT_RECORD_PRIORITY` (recording thread priority boost for ≤ 8-core CPUs — upstream PR `#3751`)
