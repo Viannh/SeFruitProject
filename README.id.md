@@ -52,7 +52,8 @@ Seluruh grafik dan angka di bawah ini direkam langsung dari sesi bermain nyata p
 | + **PGO + Fat LTO + Coalesce + Async Compute** | `6.890` *(+37% lebih padat)* | `1,670 µs/draw` **(-14,3%)** | `25,74` (`25,6` / `29,0`) | `~51,5 FPS` | `0,00 ms` | `5.971 MiB` (`24 MiB`) | **9,5 dtk** |
 | + **6 GB Smart Trim (`settings.ini`)** | `6.671` | **`1,649 µs/draw` (-15,5%)** | `26,43` (`26,8` / `29,7`) | `~52,9–59,4 FPS` | **`0,00 ms`** | `5.962 MiB` (`33 MiB`) | **9,5 dtk** |
 | **57,4-Menit Marathon Nonstop** | `4.499` *(Max `9.851`)* | `9,43 ms` avg | **`27,09` (`27,9` / `30,9`)** | **`~54,2–60 FPS`** | **Med `0,00 ms`** | `5.943 MiB` (`52 MiB`) | **9,5 dtk** |
-| + **Neo Pack (`CARD_RESERVE` + `TRIM` + `RECORD_PRIORITY` + `RT_COUNTS`)** | `2.487` *(Interior RT 401 MB)* | `5,53 ms` avg | **`29,21` (`30,0` / `30,0`)** | **`~58,4–60 FPS`** | **`0,00 ms`** | **`5.772 MiB` (`223 MiB` free!)** | **9,1 dtk** |
+| + **Neo Pack (`CARD_RESERVE` + `RECORD_PRIORITY` + `RT_COUNTS`)** | `2.487` *(Interior RT 401 MB)* | `5,53 ms` avg | `29,21` (`30,0` / `30,0`) | `~58,4–60 FPS` | `0,00 ms` | `5.772 MiB` (`223 MiB` free) | `9,1 dtk` |
+| **v1.1.0 (`VODKA v0.5.0` CPU Waves 1–8 + `perf_opt` v3 + Intel XeSS 3.0.2 FG 2x)** | **`3.195`** *(Max `7.297`)* | **`7,30 ms` avg (-34,3%!)** | **`33,91` (`31,0` / `60,0`)** | **`~65–71,4 FPS` XeSS FG 2x** | Med `0,90 ms` | `5.872 MiB` (`123 MiB` free) | **~10 dtk** |
 
 ---
 
@@ -81,7 +82,7 @@ Seluruh grafik dan angka di bawah ini direkam langsung dari sesi bermain nyata p
 ## ✨ Fitur Utama SeFruitProject
 
 - **🚀 Plug-and-Play Launcher ([`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd) + [`run-sefruit.ps1`](run-sefruit.ps1)):** Otomatis setup folder game, otomatis unduh runtime resmi SHA-256 (`D3D12`, `DLSS`, `FSR 3.1.6`, `SDL3`, `DLSS INT8`), atur NVIDIA Shader Heap, bersihkan aplikasi pemakan VRAM, dan rekam log telemetri GPU.
-- **⚡ Engine Custom Build ([`SeFruitProject.exe`](SeFruitProject.exe) — `x86-64-v3` + PGO + Fat LTO):** Dikompilasi dengan PGO dari profil 3D gameplay hingga `10.140 draws/frame` + Fat LTO + portabel `x86-64-v3`, lengkap dengan **preload compute pipeline** (menghilangkan stutter 150–445 ms saat bermain tetap dengan boot cepat ~11 dtk) dan **HUD FPS Transparan Tengah-Atas (`F9`)** yang bersih, ringkas, dan tidak memakan ruang layar.
+- **⚡ Engine Custom Build ([`SeFruitProject.exe`](SeFruitProject.exe) — Basis `VODKA v0.5.0` + `x86-64-v3` + Fat LTO):** Membawa **8 gelombang optimasi CPU `v0.5.0` (+27% City FPS, `-34,3%` CPU prep)**, **Intel XeSS 3.0.2 Frame Generation 2x** (jalan di GPU NVIDIA RTX & CPU AMD Ryzen — tembus **`65–71,4 FPS` aktual!**), fix objek hitam/pohon NVIDIA (`#109`), fix cahaya matahari RT indoor (`#66`), **preload compute pipeline + bar `"Loading pipeline cache"`** (0 stalls), dan **HUD FPS Transparan Tengah-Atas (`F9`)**.
 - **🛡️ 2 Mod Native C Asli SeFruitProject:** [`mods/vram_guard.dll`](mods/vram_guard/src/vram_guard.c) (anti kolaps 3 FPS WDDM di 6 GB VRAM) & [`mods/perf_opt.dll`](mods/perf_opt/src/perf_opt.c) **v3** (Dynamic LOD dual-rate hysteresis otomatis jalan kaki vs nyetir + per-frame population clamp yang memangkas draw calls hingga `-35%` + `F6` Safe Waypoint Teleport).
 - **🎛️ Preset 6 GB VRAM "Smart Trim" ([`data/7952987A/settings.ini`](data/7952987A/settings.ini)):** `1664×936` DLSS Perf INT8 Preset M + AMD FSR 3.1.6 FG 2x + 50 trim grafis presisi tanpa merusak visual utama.
 - **🧩 Porting Patch Performa Zero-Cache-Rebuild dari LarpCity Neo:** `LARP_OPT_RECORD_PRIORITY=1`, `LARP_NEO_RT_COUNTS_ON_CARD=1`, `LARP_NEO_CARD_RESERVE=1` (`LARP_NEO_CARD_TRIM=0` agar tidak memicu micro-stutter eviksi tekstur), dan `LARP_ASYNC_PIPELINES=1`.

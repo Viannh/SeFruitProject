@@ -62,18 +62,21 @@ function Ensure-OfficialRuntimes {
         (Join-Path $root 'D3D12\D3D12Core.dll'),
         (Join-Path $root 'dlss\nvngx_dlss.dll'),
         (Join-Path $root 'fsr\amd_fidelityfx_loader_dx12.dll'),
+        (Join-Path $root 'xess\libxess.dll'),
+        (Join-Path $root 'xess\libxess_fg.dll'),
+        (Join-Path $root 'xess\libxell.dll'),
         (Join-Path $root 'SDL3.dll'),
         (Join-Path $root 'dlss-int8\dlssg_sm86.dll')
     )
     $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_) })
     if ($missing.Count -eq 0) { return }
 
-    Write-Host "`nFirst-time setup: downloading official SHA-256 verified runtimes (D3D12, DLSS, FSR, SDL3, DLSS INT8)..." -ForegroundColor Cyan
+    Write-Host "`nFirst-time setup: downloading official SHA-256 verified runtimes (D3D12, DLSS, FSR, XeSS 3.0.2, SDL3, DLSS INT8)..." -ForegroundColor Cyan
     $dlScript = Join-Path $root 'scripts\get-runtimes.ps1'
     if (-not (Test-Path $dlScript)) {
         throw "Missing runtime downloader script: $dlScript"
     }
-    & $dlScript -Destination $root -Components D3D12,DLSS,FSR,SDL3,DLSSINT8
+    & $dlScript -Destination $root -Components D3D12,DLSS,FSR,XeSS,SDL3,DLSSINT8
 }
 
 function Ensure-NvidiaProfile {
@@ -167,7 +170,9 @@ $env:LARP_DATA_DIR              = $dataDir
 $env:LARP_MODS_DIR              = Join-Path $root 'mods'
 $env:LARP_DLSS_PATH             = Join-Path $root 'dlss'
 $env:LARP_FSR_PATH              = Join-Path $root 'fsr'
-# Disable Streamline proxy so FSR FG 2x runs cleanly without SL result=39 bug & vram_guard hooks D3D12 directly
+$env:LARP_XESS_PATH             = Join-Path $root 'xess'
+$env:LARP_XESS_FG               = '2'
+# Disable Streamline proxy so Intel XeSS 3.0.2 FG 2x (and FSR fallback) runs cleanly & vram_guard hooks D3D12 directly
 $env:LARP_STREAMLINE_DIR        = Join-Path $root 'streamline-off'
 $env:LARP_SDL_PATH              = $root
 
@@ -178,7 +183,7 @@ $env:LARP_DLSS_INT8_FG          = '0'
 
 # Display, controls & DualSense
 $env:LARP_RESOLUTION            = '1664x936'
-$env:LARP_FRAME_RATE            = '30'
+$env:LARP_FRAME_RATE            = '60'
 $env:LARP_DISPLAY_MODE          = 'borderless'
 $env:LARP_PERF_OVERLAY          = 'simple'
 $env:LARP_DS_TRIGGERS           = '1'
@@ -239,7 +244,7 @@ Write-Host '====================================================================
 Write-Host "Executable   : $engineExe"
 Write-Host "Game         : $title (Series S mode)"
 Write-Host "Budgets      : stream_budget=3000 MB | card_budget=4500 MB"
-Write-Host "DLSS / FG    : DLSS Perf Preset M (INT8) + FSR 3.1.6 FG 2x (1664x936)"
+Write-Host "DLSS / FG    : DLSS Perf Preset M (INT8) + Intel XeSS 3.0.2 FG 2x (1664x936)"
 Write-Host "Mods         : perf_opt.dll (F6 TP + Dynamic Pop), vram_guard.dll (WDDM Guard) + Menyoo DX12 (F8)"
 Write-Host "Cache Mode   : $cacheStatus" -ForegroundColor $(if ($cacheWarm) { 'Green' } else { 'Yellow' })
 

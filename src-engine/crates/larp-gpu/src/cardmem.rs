@@ -167,13 +167,13 @@ fn refresh_look(l: &mut Look) {
         return;
     }
     let asked = ASKED.load(Relaxed);
-    let host_ref = crate::host::host();
-    l.figures = host_ref.and_then(|h| h.video_memory()).map(|[system, used, ..]| Figures {
+    let host = crate::host::host();
+    l.figures = host.and_then(|h| h.video_memory()).map(|[system, used, ..]| Figures {
         budget: if asked == 0 { system } else { system.min(asked) },
         system,
         used,
     });
-    if let (Some(h), Some(f)) = (host_ref, l.figures) {
+    if let (Some(h), Some(f)) = (host, l.figures) {
         // LarpCity Neo: VRAM reservation with Windows WDDM (LARP_NEO_CARD_RESERVE).
         crate::neo::card::looked(h, f.system, f.target());
     }

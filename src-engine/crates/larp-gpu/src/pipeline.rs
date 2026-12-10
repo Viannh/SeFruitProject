@@ -167,7 +167,17 @@ impl Shader {
 
     /// The translation, made on first use; a shader that does not
     /// translate is logged once.
+    #[inline(always)]
     pub(crate) fn translated(&self) -> Option<&Translated> {
+        if let Some(t) = self.translated.get() {
+            return t.as_ref();
+        }
+        self.translated_slow()
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn translated_slow(&self) -> Option<&Translated> {
         timed(
             &self.translated,
             || {
@@ -310,7 +320,17 @@ impl Shader {
     /// a program that does not translate, and for one whose code is a
     /// replacement's (a replacement has no variant): its draws with a quad
     /// sample mask are drawn whole. Each is said once.
+    #[inline(always)]
     pub(crate) fn quad_translated(&self) -> Option<&Translated> {
+        if let Some(t) = self.quad.get() {
+            return t.as_ref();
+        }
+        self.quad_translated_slow()
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn quad_translated_slow(&self) -> Option<&Translated> {
         timed(
             &self.quad,
             || {
@@ -1082,6 +1102,14 @@ pub(crate) fn lane_reads_report() {
     );
 }
 
+pub(crate) fn note_gameplay_frames(frames: u64) {
+    make::note_gameplay_frames(frames);
+}
+
+pub(crate) fn note_non_gameplay_window() {
+    make::note_non_gameplay_window();
+}
+
 /// The diagnostics report's line of [`LIVE_QUADS`].
 #[cfg(feature = "diagnostics")]
 pub(crate) fn live_quads_report() {
@@ -1093,12 +1121,4 @@ pub(crate) fn live_quads_report() {
         LIVE_QUADS[0].load(Relaxed),
         LIVE_QUADS[1].load(Relaxed)
     );
-}
-
-pub(crate) fn note_gameplay_frames(frames: u64) {
-    make::note_gameplay_frames(frames);
-}
-
-pub(crate) fn note_non_gameplay_window() {
-    make::note_non_gameplay_window();
 }

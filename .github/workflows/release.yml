@@ -87,20 +87,25 @@ jobs:
 
           **Download `$zip`, extract anywhere, and double-click `Play-SeFruitProject.cmd`!**
 
-          ### What's New in $tag
-          - **`perf_opt.dll` v3 (Target 30 FPS Native Smooth):** Upgraded with **dual-rate hysteresis Dynamic LOD** (anti-flicker, context-aware on-foot `0.45–0.85` vs driving `0.36–0.78`) and **per-frame population multiplier clamp** (mission-safe `0.05` floor). Verified cutting city draw calls by **`-35%`** (`6,859 → 4,460 draws/frame`), ambient vehicles by **`-50%`** (`279–326 → 126–165`), and Peak VRAM by **`-299 MiB`** (`5,885 → 5,586 MiB`) with `0` stalls and `0.00 ms` GPU wait!
-          - **Zero Mid-Game Compute Stutters:** Eagerly preloads ~2,000 compute pipelines in parallel even during Fast Boot (`LARP_LAZY_PIPELINES=1`) and disables `LARP_NEO_CARD_TRIM` (keeping `LARP_NEO_CARD_RESERVE=1`).
-          - **Clean Top-Center Transparent Glass FPS HUD (`F9`):** Compact single-line translucent pill (`FPS (FG) | ms | 1% low`) positioned cleanly at the top-center above the compass. Press `F9` to cycle Off → Top-Center Compact → Full Corner Diagnostics.
-          - **Menyoo DX12 (`F8`) Bundled:** Includes `dxgi.dll` proxy + `menyooStuff/` by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12). *(Close `F8` during normal play for peak FPS.)*
+          ### What's New in $tag (Major Engine Upgrade — `VODKA v0.5.0` Base + Intel XeSS 3.0.2 FG 2x!)
+          > **One-time shader recompile:** Upgrading from `v1.0.x` to `v1.1.0` upgrades the DXIL compiler (`VODKA v0.5.0`). Delete old `cache\shaders` & `cache\pipelines\blobs` once (keep `cache\dstorage` & `data\` saves!), and the launcher automatically compiles the new cache with a progress bar — then switches right back to ~10 s Fast Boot!
+
+          - **Massive City CPU Speedup (`VODKA v0.5.0` Waves 1–8):** Verified on RTX 3060 Laptop 6 GB + Ryzen 7 6800H:
+            - **Avg Base FPS jumped to `33.91 FPS` native (`~65–71.4 FPS` real shown pictures with Intel XeSS 3.0.2 FG 2x!)** · Median **`31.0 FPS`** · Max **`60.0 FPS`** · **`0.0%` below 20 FPS** · **`0` pipeline stalls**!
+            - **CPU frame prep dropped `-34.3%`** (`11.11 → 7.30 ms` avg) · Peak VRAM `5,872 MiB` (`123 MiB` free).
+          - **Intel XeSS 3.0.2 Super Resolution & Frame Generation (`LARP_XESS_FG=2`):** Auto-downloaded with SHA-256 verification on first run — works on **NVIDIA RTX GPUs & AMD/Intel CPUs** with ultra-smooth frame pacing (`0.1 ms` XeLL latency).
+          - **NVIDIA Visual & Stability Fixes:** Pruned 13 retired glitch shaders (`#109` black objects/tree flicker fixed), fixed RT sunlight leaking indoors (`#66`), RTX 50 white cutscenes (`PR #142`), and commit-headroom worker throttling (`#129`).
+          - **`perf_opt.dll` v3:** Dual-rate hysteresis Dynamic LOD (on-foot `0.45–0.85` vs driving `0.36–0.78`) + per-frame population clamp (`-35%` draw calls, `-50%` ambient vehicles).
+          - **Clean Top-Center Transparent Glass FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar:** Sleek translucent pill above the compass supporting XeSS FG, FSR FG & DLSS FG.
+          - **Menyoo DX12 (`F8`) Bundled:** `dxgi.dll` + `menyooStuff/` by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12).
 
           ### What's Included
-          - **`SeFruitProject.exe`** — Portable `x86-64-v3` + PGO + Fat LTO build with zero-cache-rebuild LarpCity Neo performance patches (`LARP_OPT_RECORD_PRIORITY`, `LARP_NEO_RT_COUNTS_ON_CARD`, `LARP_NEO_CARD_RESERVE`, `LARP_ASYNC_PIPELINES`), compute pipeline preloading, and transparent top-center FPS HUD.
-          - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** — First-run game folder prompt, automatic SHA-256 verified runtime downloader (`D3D12`, `DLSS`, `FSR 3.1.6`, `SDL3`, `DLSS INT8`), automatic NVIDIA Shader Heap setup, background VRAM cleaner, and GPU telemetry logger.
-          - **6 GB VRAM "Smart Trim" Preset** (`data/7952987A/settings.ini`) — `1664×936` DLSS Performance INT8 Preset M + AMD FSR 3.1.6 FG 2x.
-          - **2 Original SeFruitProject C Mods** — `mods/vram_guard.dll` (WDDM 6 GB VRAM guard) & `mods/perf_opt.dll` (dynamic population optimizer + `F6` Safe Waypoint Teleport), with full `.c` source included.
-          - **Menyoo DX12 (`F8`)** (`dxgi.dll` + `menyooStuff/`) by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12) — Pre-configured trainer, Mission Launcher (145 missions + Skip Checkpoint), and world tools.
-          - **Smart Cold/Warm Cache Detection** — Automatically preloads shaders with a progress bar on first run (`LARP_LAZY_PIPELINES=0`), then auto-switches to Fast Boot (`LARP_LAZY_PIPELINES=1` + Compute Preload) once cache is warm!
-          - **176 `shader-replace/` files** + `controls.ini` (Classic PC KB+M).
+          - **`SeFruitProject.exe`** — Portable `x86-64-v3` + Fat LTO + `codegen-units=1` build on `VODKA v0.5.0` with LarpCity Neo patches (`LARP_OPT_RECORD_PRIORITY`, `LARP_NEO_RT_COUNTS_ON_CARD`, `LARP_NEO_CARD_RESERVE`, `LARP_ASYNC_PIPELINES`), compute pipeline preloading, Fast Boot cache progress bar, and transparent top-center FPS HUD.
+          - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** — First-run game folder prompt, automatic SHA-256 verified runtime downloader (`D3D12`, `DLSS`, `FSR 3.1.6`, `Intel XeSS 3.0.2`, `SDL3`, `DLSS INT8`), NVIDIA Shader Heap setup, background VRAM cleaner, and GPU telemetry logger.
+          - **6 GB VRAM "Smart Trim" Preset** (`data/7952987A/settings.ini`) — `1664×936` DLSS Performance INT8 Preset M + Intel XeSS 3.0.2 FG 2x.
+          - **2 Original SeFruitProject C Mods** — `mods/vram_guard.dll` (WDDM 6 GB VRAM guard) & `mods/perf_opt.dll` v3 (30+ FPS Dynamic LOD + per-frame population clamp + `F6` Safe Waypoint Teleport), with full `.c` source included.
+          - **Menyoo DX12 (`F8`)** (`dxgi.dll` + `menyooStuff/`) by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12).
+          - **Clean `v0.5.0` `shader-replace/` (176 files)** + `controls.ini` (Classic PC KB+M).
 
           ### Verified Benchmarks (RTX 3060 Laptop 6 GB · Ryzen 7 6800H)
           - **57.4-minute nonstop marathon:** Avg **`27.09 FPS` base (`~54–60 FPS` FG 2x)** · Median **`27.9 FPS`** · **96.9% of time at `40–60 FPS`** · **0 crashes** · **0 WDDM collapses**.

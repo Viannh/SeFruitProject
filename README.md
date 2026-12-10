@@ -52,7 +52,8 @@ All charts and metrics below were captured directly from real gameplay logs on a
 | + **PGO + Fat LTO + Coalesce + Async Compute** | `6,890` *(+37% heavier)* | `1.670 µs/draw` **(-14.3%)** | `25.74` (`25.6` / `29.0`) | `~51.5 FPS` | `0.00 ms` | `5,971 MiB` (`24 MiB`) | **9.5 s** |
 | + **6 GB Smart Trim (`settings.ini`)** | `6,671` | **`1.649 µs/draw` (-15.5%)** | `26.43` (`26.8` / `29.7`) | `~52.9–59.4 FPS` | **`0.00 ms`** | `5,962 MiB` (`33 MiB`) | **9.5 s** |
 | **57.4-Minute Nonstop Marathon** | `4,499` *(Max `9,851`)* | `9.43 ms` avg | **`27.09` (`27.9` / `30.9`)** | **`~54.2–60 FPS`** | **Med `0.00 ms`** | `5,943 MiB` (`52 MiB`) | **9.5 s** |
-| + **Neo Pack (`CARD_RESERVE` + `TRIM` + `RECORD_PRIORITY` + `RT_COUNTS`)** | `2,487` *(Interior RT 401 MB)* | `5.53 ms` avg | **`29.21` (`30.0` / `30.0`)** | **`~58.4–60 FPS`** | **`0.00 ms`** | **`5,772 MiB` (`223 MiB` free!)** | **9.1 s** |
+| + **Neo Pack (`CARD_RESERVE` + `RECORD_PRIORITY` + `RT_COUNTS`)** | `2,487` *(Interior RT 401 MB)* | `5.53 ms` avg | `29.21` (`30.0` / `30.0`) | `~58.4–60 FPS` | `0.00 ms` | `5,772 MiB` (`223 MiB` free) | `9.1 s` |
+| **v1.1.0 (`VODKA v0.5.0` CPU Waves 1–8 + `perf_opt` v3 + Intel XeSS 3.0.2 FG 2x)** | **`3,195`** *(Max `7,297`)* | **`7.30 ms` avg (-34.3%!)** | **`33.91` (`31.0` / `60.0`)** | **`~65–71.4 FPS` XeSS FG 2x** | Med `0.90 ms` | `5,872 MiB` (`123 MiB` free) | **~10 s** |
 
 ---
 
@@ -86,10 +87,10 @@ All charts and metrics below were captured directly from real gameplay logs on a
   - Automatically downloads & SHA-256 verifies all official runtimes on first launch (**Direct3D 12 Agility SDK, NVIDIA DLSS, AMD FSR 3.1.6, SDL3, DLSS INT8**).
   - Automatically applies the NVIDIA Driver Shader Heap profile (`SeFruitProject.exe nvprofile`).
   - Automatically cleans background VRAM-heavy apps (browsers, emulators, overlays) before launch and logs per-second GPU telemetry (`runs/*.csv`, `results.md`).
-- **⚡ Custom Engine Build ([`SeFruitProject.exe`](SeFruitProject.exe) — `x86-64-v3` + PGO + Fat LTO):**
-  - Compiled with **Profile-Guided Optimization (PGO)** recorded from heavy live 3D gameplay (up to `10,140 draws/frame`) + **Fat LTO** + portable `x86-64-v3` instructions (runs on all modern AVX2 Intel 4th-gen+ & AMD Ryzen Zen 1–5 CPUs).
-  - Enables `LARP_COALESCE_SENDS=1`, `LARP_ASYNC_COMPUTE=1`, and smart `LARP_LAZY_PIPELINES=1` with **eager compute-pipeline preloading** (fast ~11 s warm boot with zero 150–445 ms mid-game compute stalls).
-  - **Clean Top-Center Transparent Glass FPS HUD (`F9`):** Compact single-line translucent pill (`FPS (FG) | ms | 1% low`) centered at the top edge; press `F9` to toggle Full Corner Diagnostics or Off.
+- **⚡ Custom Engine Build ([`SeFruitProject.exe`](SeFruitProject.exe) — `VODKA v0.5.0` Base + `x86-64-v3` + Fat LTO):**
+  - Rebased onto **`VODKA v0.5.0`** (**+27% City CPU speedup** Waves 1–8, **Intel XeSS 3.0.2 Super Resolution & Frame Generation `2x–4x`**, NVIDIA black-objects/tree flicker fix `#109`, RT indoor sunlight leak fix `#66`, RTX 50 white cutscenes fix `PR #142`, and commit-headroom worker throttling `#129`) compiled with portable `x86-64-v3` + Fat LTO + `codegen-units=1`.
+  - Enables `LARP_XESS_FG=2` (Intel XeSS 3.0.2 FG 2x — works on NVIDIA RTX GPUs & AMD CPUs with `65–71+ FPS` real shown pictures & `0.1 ms` XeLL latency!), `LARP_COALESCE_SENDS=1`, `LARP_ASYNC_COMPUTE=1`, and smart `LARP_LAZY_PIPELINES=1` with **eager compute-pipeline preloading** + **"Loading pipeline cache"** progress bar (0 mid-game compute stalls).
+  - **Clean Top-Center Transparent Glass FPS HUD (`F9`):** Compact single-line translucent pill (`FPS (FG) | ms | 1% low`) centered cleanly above the compass (supports XeSS FG, FSR FG & DLSS FG); press `F9` to cycle Full Diagnostics or Off.
 - **🛡️ 2 Original Native C Mods (with Full Source Code):**
   - **[`mods/vram_guard.dll`](mods/vram_guard/src/vram_guard.c)** — Standalone D3D12 WDDM residency & reservation guard (`RESIDENCY_PRIORITY_MAXIMUM` on RT/DS heaps + `SetVideoMemoryReservation`) engineered to stop the 3 FPS WDDM collapse on 6 GB GPUs.
   - **[`mods/perf_opt.dll`](mods/perf_opt/src/perf_opt.c) (v3)** — Standalone **dual-rate hysteresis Dynamic LOD** (context-aware on-foot `0.45–0.85` vs driving `0.36–0.78`), **per-frame population clamp** (mission-safe `0.05` floor, cuts ambient vehicles by `-50%` & draw calls by up to `-35%`), and **Safe Map Waypoint Teleport (`F6`)** with live hot-reload (`Ctrl+F6`).
