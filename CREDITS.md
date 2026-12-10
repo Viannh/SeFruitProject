@@ -1,0 +1,44 @@
+# Credits, Attribution & Licenses — SeFruitProject
+
+**SeFruitProject** is distributed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)** (see [`LICENSE`](LICENSE)).  
+This repository contains **NO copyrighted game files, executables, assets, or savegames**.
+
+---
+
+## 1. Original Work by SeFruitProject (`Viannh/SeFruitProject`)
+
+The following components, configurations, integrations, and native mods were created and tuned specifically for **SeFruitProject**:
+
+- **`mods/vram_guard.dll` (`mods/vram_guard/src/vram_guard.c`)** — Original standalone D3D12 WDDM VRAM residency & reservation guard (`D3D12_RESIDENCY_PRIORITY_MAXIMUM` protection for RT/DS heaps + `IDXGIAdapter3::SetVideoMemoryReservation`) engineered to prevent the 3 FPS WDDM collapse on 6 GB GPUs.
+- **`mods/perf_opt.dll` (`mods/perf_opt/src/perf_opt.c`)** — Original standalone dynamic ped/vehicle population optimizer, LOD scaler, and safe collision-ready Map Waypoint Teleport (`F6`) mod.
+- **6 GB VRAM "Smart Trim" Preset (`data/7952987A/settings.ini`)** — Custom 50-option graphics & VRAM trim profile (`1664×936` DLSS Performance INT8 Preset M + FSR 3.1.6 FG 2x, texture limits, reflection/SSRO/shadow trims) tuned for 6 GB RTX laptops/desktops.
+- **Plug-and-Play Launcher & GPU Telemetry Suite (`Play-SeFruitProject.cmd`, `run-sefruit.ps1`, `Setup-Runtimes.cmd`, `scripts/build-sefruit.cmd`)** — First-run game-path setup, automatic official runtime fetcher, NVIDIA shader-heap profile runner, automatic background VRAM hog cleaner, and `nvidia-smi` telemetry logger.
+- **Zero-Cache-Rebuild Patch Integration & PGO Build (`src-engine/crates/larp-gpu/src/neo.rs`, `neo/card.rs`, PGO + Fat LTO + `x86-64-v3`)** — Clean porting & integration of zero-cache-rebuild performance patches plus Profile-Guided Optimization (`PGO`) from live 3D gameplay.
+- **Classic PC KB+M Profile (`controls.ini`)** — Ready-to-play PC keyboard & mouse mapping.
+
+---
+
+## 2. Upstream & Open-Source Sources
+
+SeFruitProject builds on top of the incredible work of the open-source compatibility layer community:
+
+- **LarpCity (`larpcity/larp`)** — Core Xbox Series → Windows D3D12 compatibility layer, HLE, shader translator, and pipeline cache (`GPL-3.0-or-later`).
+  - Source: https://github.com/larpcity/larp
+- **VODKA (`skuza-oss/vodka`)** — Upstream fork basis providing the City CPU Pack, native DualSense adaptive triggers/haptics port, DLAA/Ultra Quality, DLSS INT8 integration, and `mods/` DLL loader (`GPL-3.0-or-later`).
+  - Source: https://github.com/skuza-oss/vodka
+- **LarpCity Neo (`larpcity/larpcity-neo`) & Upstream PRs** — Source of the zero-cache-rebuild performance patches ported into `SeFruitProject`:
+  - `LARP_OPT_RECORD_PRIORITY` (recording thread priority boost for ≤ 8-core CPUs — upstream PR `#3751`)
+  - `LARP_NEO_RT_COUNTS_ON_CARD` (device-local VRAM ray-tracing counts buffer — upstream PR `#2335`)
+  - `LARP_NEO_CARD_RESERVE` & `LARP_NEO_CARD_TRIM` (WDDM `SetVideoMemoryReservation` + over-target mip trimming — Neo patch `0002`)
+  - `LARP_ASYNC_PIPELINES` (asynchronous non-lasting graphics pipeline creation in gameplay — upstream PR `#2673`)
+  - Source: https://github.com/larpcity/larpcity-neo
+- **VI-Ultrawide (`outcome/VI-Ultrawide`)** — Built-in ultrawide support.
+  - Source: https://github.com/outcome/VI-Ultrawide
+- **DLSS INT8 Accelerator (`sdli1995/dlssg_for_sm86`)** — INT8 Preset M acceleration for Ampere (`sm86`, RTX 30xx) GPUs (downloaded automatically on first run via `scripts/get-runtimes.ps1`).
+  - Source: https://github.com/sdli1995/dlssg_for_sm86
+- **Official Redistributable Runtimes** (NOT bundled in git; downloaded directly from official publishers with SHA-256 & Authenticode verification via `scripts/get-runtimes.ps1`):
+  - Microsoft Direct3D 12 Agility SDK (`1.620.2`)
+  - NVIDIA DLSS (`310.9.16`)
+  - AMD FidelityFX SDK / FSR (`3.1.6`)
+  - SDL3 (`3.4.20`)
+- **D3D12 Memory Allocator (AMD)** — See [`licenses/D3D12MA-LICENSE.txt`](licenses/D3D12MA-LICENSE.txt) and [`licenses/D3D12MA-NOTICES.txt`](licenses/D3D12MA-NOTICES.txt).

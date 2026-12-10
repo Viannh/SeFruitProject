@@ -1,0 +1,34 @@
+# User local config, game files & runtime downloads (auto-fetched by Setup-Runtimes / Play-SeFruitProject)
+game-path.txt
+.nvprofile-applied
+Game/
+D3D12/
+dlss/
+dlss-int8/
+fsr/
+streamline/
+streamline-off/
+SDL3.dll
+
+# Runtime caches, logs, telemetry & savegames
+cache/
+logs/
+runs/
+results.md
+*.log
+*.csv
+*.bak
+data/7952987A/*
+!data/7952987A/settings.ini
+
+# Private / optional third-party mods
+mods/sub_id/
+mods/sub_id.dll
+dxgi.dll
+menyooStuff/
+
+# Build artifacts
+src-engine/target/
+src-engine/target-*/
+*.profraw
+*.profdata
