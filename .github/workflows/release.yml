@@ -45,7 +45,9 @@ jobs:
       - name: Cache Cargo dependencies & build artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-engine -> target
+          workspaces: |
+            src-engine -> target
+            launcher -> target
 
       - name: Build SeFruitProject.exe (x86-64-v3 + Fat LTO) & DXC shaders
         shell: pwsh
@@ -82,6 +84,17 @@ jobs:
           if ($shdCount -lt 100) { throw "Unexpected shader-replace count: $shdCount" }
           Write-Host "Built $exe ($([math]::Round((Get-Item $exe).Length / 1MB, 2)) MB) + $shdCount shader-replace files!"
 
+      - name: Build SeFruitLauncher.exe (Tauri v2 GUI Launcher)
+        shell: pwsh
+        working-directory: launcher
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build --release --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "launcher cargo build failed with exit code $LASTEXITCODE" }
+          $launcherExe = 'target\x86_64-pc-windows-msvc\release\SeFruitLauncher.exe'
+          if (-not (Test-Path -LiteralPath $launcherExe)) { throw "Missing built launcher: $launcherExe" }
+          Write-Host "Built $launcherExe ($([math]::Round((Get-Item $launcherExe).Length / 1MB, 2)) MB)!"
+
       - name: Stage plug-and-play release folder
         shell: pwsh
         run: |
@@ -91,9 +104,11 @@ jobs:
           New-Item -ItemType Directory -Force -Path $stage, "$stage\data\7952987A", "$stage\scripts" | Out-Null
 
           $builtExe = 'src-engine\target\x86_64-pc-windows-msvc\release\SeFruitProject.exe'
+          $builtLauncher = 'launcher\target\x86_64-pc-windows-msvc\release\SeFruitLauncher.exe'
           $builtShaders = 'src-engine\target\shader-replace'
 
           Copy-Item -Path $builtExe -Destination "$stage\SeFruitProject.exe" -Force
+          Copy-Item -Path $builtLauncher -Destination "$stage\SeFruitLauncher.exe" -Force
           Copy-Item -Path $builtShaders -Destination "$stage\shader-replace" -Recurse -Force
 
           foreach ($file in @(
@@ -137,11 +152,18 @@ jobs:
           $notes = @"
           ## SeFruitProject $tag — Plug-and-Play 6 GB VRAM Edition (Windows x64)
 
-          **Download `$zip`, extract anywhere, and double-click `Play-SeFruitProject.cmd`!**  
-          *(Built cleanly from source on GitHub Actions `windows-latest` with `x86-64-v3 + Fat LTO + codegen-units=1`.)*
+          **Download `$zip`, extract anywhere, and double-click `SeFruitLauncher.exe` (or `Play-SeFruitProject.cmd`)!**  
+          *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `x86-64-v3 + Fat LTO + codegen-units=1`, GUI Launcher: Tauri v2.)*
 
-          ### What's New in $tag (`VODKA v0.5.2` Base — 0% Full Shader Recompile from `v1.1.0+`!)
-          > **Drop-in upgrade from `v1.1.0`/`v1.1.1`/`v1.1.2`:** Zero shader-translator cache invalidation! All compiled `v0.5.x` shaders stay intact (only 1 particle shader `2561af9577c47289` recompiles in ~1 s). *(Upgrading from `v1.0.x` requires deleting old `cache\shaders` & `cache\pipelines\blobs` once; keep `cache\dstorage` & `data\` saves.)*
+          ### What's New in $tag — Visual GUI Launcher (`SeFruitLauncher.exe`) + `VODKA v0.5.2` Base
+          > **Drop-in upgrade from `v1.1.0+`:** Zero shader-translator cache invalidation! All compiled `v0.5.x` shaders stay intact.
+
+          - **NEW: `SeFruitLauncher.exe` (Tauri v2 Native GUI Launcher):**
+            - **Hardware Detection** (CPU, GPU, VRAM, RAM, OS) + **Smart Preset Recommendation** (`LOW VRAM`, `BALANCED`, `HIGH QUALITY`).
+            - **Display & Advanced Graphics Controls** — Resolution (`720p` / `936p` / `1080p`), Upscaler (`DLSS INT8 M` / `FSR` / `XeSS` / `Off`), Quality, Frame Generation (`Off` / `2x XeSS`), FPS Limit (`30` / `40` / `60`), Display Mode (`Borderless` / `Windowed`).
+            - **Backup & Restore** — 1-click backup/restore of saves, profile storage, `settings.ini`, and launcher config (with automatic `pre-restore` safety backup).
+            - **Game Folder Picker** — graphical folder chooser for `game_scarlett_master.exe` (replaces manual `game-path.txt` editing).
+            - **Preserves full `run-sefruit.ps1` engine pipeline** (auto runtime download, smart cache detection, VRAM cleanup, telemetry).
 
           - **Rebased onto `VODKA v0.5.2` (`9ce1d88`):**
             - **Fixed background/Alt-Tab `nvwgf2umx.dll` crash (`0xC0000005`)** via COM `AddRef` pinning on deferred command lists (`thin.rs`).
@@ -156,6 +178,7 @@ jobs:
           - **Clean Top-Center Transparent Glass FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar + Menyoo DX12 (`F8`).**
 
           ### What's Included
+          - **`SeFruitLauncher.exe`** — Lightweight Tauri v2 GUI launcher with hardware detection, smart presets, graphics controls, game folder picker, and save backup/restore.
           - **`SeFruitProject.exe`** — Portable `x86-64-v3` + Fat LTO + `codegen-units=1` cloud-built binary with LarpCity Neo patches (`LARP_OPT_RECORD_PRIORITY`, `LARP_NEO_RT_COUNTS_ON_CARD`, `LARP_NEO_CARD_RESERVE`, `LARP_ASYNC_PIPELINES`), compute pipeline preloading, Fast Boot cache progress bar, and transparent top-center FPS HUD.
           - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** — First-run game folder prompt, automatic SHA-256 verified runtime downloader (`D3D12`, `DLSS`, `FSR 3.1.6`, `Intel XeSS 3.0.2`, `SDL3`, `DLSS INT8`), NVIDIA Shader Heap setup, background VRAM cleaner, and GPU telemetry logger.
           - **936p Medium Balanced 6 GB Preset** (`data/7952987A/settings.ini`) + **2 Original SeFruitProject C Mods** (`mods/vram_guard.dll`, `mods/perf_opt.dll` v3 with full `.c` source).
@@ -165,7 +188,7 @@ jobs:
           <details>
           <summary>🇮🇩 Ringkasan Bahasa Indonesia</summary>
 
-          Unduh **`$zip`**, ekstrak, lalu klik dua kali **`Play-SeFruitProject.cmd`**. Pada pemakaian pertama cukup masukkan folder berisi `game_scarlett_master.exe`, runtime resmi (D3D12, DLSS, FSR, Intel XeSS 3.0.2, SDL3, DLSS INT8) otomatis diunduh & diverifikasi SHA-256, lalu game langsung jalan! *(Jika update dari `v1.1.0`/`v1.1.1`/`v1.1.2`, cukup timpa `SeFruitProject.exe` dan folder `shader-replace\` — 0% compile ulang cache!)*
+          Unduh **`$zip`**, ekstrak, lalu klik dua kali **`SeFruitLauncher.exe`** (atau `Play-SeFruitProject.cmd`). Pilih folder game berisi `game_scarlett_master.exe`, atur preset/resolusi/FG langsung dari tampilan launcher, lalu klik **LAUNCH GAME** — runtime resmi (D3D12, DLSS, FSR, Intel XeSS 3.0.2, SDL3, DLSS INT8) otomatis diunduh & diverifikasi SHA-256! *(Jika update dari `v1.1.x`, cukup timpa `SeFruitLauncher.exe`, `SeFruitProject.exe`, `run-sefruit.ps1`, dan folder `shader-replace\` — 0% compile ulang cache!)*
 
           </details>
 

@@ -1,5 +1,7 @@
 # User local config, game files & runtime downloads (auto-fetched by Setup-Runtimes / Play-SeFruitProject)
 game-path.txt
+launcher-settings.json
+backups/
 .nvprofile-applied
 Game/
 D3D12/
@@ -27,10 +29,13 @@ mods/sub_id.dll
 menyooStuff/Screenshots/*
 menyooStuff/*.log
 
-# Build artifacts (SeFruitProject.exe & shader-replace are compiled fresh by GitHub Actions on each release)
+# Build artifacts (SeFruitProject.exe, SeFruitLauncher.exe & shader-replace are compiled fresh by GitHub Actions on each release)
 SeFruitProject.exe
+SeFruitLauncher.exe
 shader-replace/
 src-engine/target/
 src-engine/target-*/
+launcher/target/
+launcher/gen/
 *.profraw
 *.profdata

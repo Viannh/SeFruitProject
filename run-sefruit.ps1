@@ -161,6 +161,38 @@ $runsDir     = Join-Path $root 'runs'
 $controlsIni = Join-Path $root 'controls.ini'
 New-Item -ItemType Directory -Force -Path $cacheDir, $titleData, $logsDir, $runsDir | Out-Null
 
+# Load optional launcher-settings.json (written by SeFruitLauncher.exe)
+$launcherCfgPath = Join-Path $root 'launcher-settings.json'
+$lcfg = @{
+    preset       = 'balanced'
+    resolution   = '1664x936'
+    upscaler     = 'dlss'
+    upscaler_mode = 'performance'
+    frame_gen    = '2x'
+    frame_rate   = '60'
+    display_mode = 'borderless'
+}
+if (Test-Path -LiteralPath $launcherCfgPath) {
+    try {
+        $parsed = Get-Content -LiteralPath $launcherCfgPath -Raw | ConvertFrom-Json
+        foreach ($k in @($lcfg.Keys)) {
+            if ($null -ne $parsed.$k -and -not [string]::IsNullOrWhiteSpace([string]$parsed.$k)) {
+                $lcfg[$k] = [string]$parsed.$k
+            }
+        }
+    } catch {
+        Write-Host "Note: could not parse launcher-settings.json, using defaults ($($_.Exception.Message))" -ForegroundColor DarkYellow
+    }
+}
+
+$scaleMap = @{
+    'quality'           = '0.6667'
+    'balanced'          = '0.58'
+    'performance'       = '0.5'
+    'ultra performance' = '0.3333'
+}
+$upscalerScale = if ($scaleMap.ContainsKey($lcfg.upscaler_mode)) { $scaleMap[$lcfg.upscaler_mode] } else { '0.5' }
+
 # Clean LARP_* environment
 Get-ChildItem env:LARP_* -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item "env:$($_.Name)" }
 
@@ -171,20 +203,28 @@ $env:LARP_MODS_DIR              = Join-Path $root 'mods'
 $env:LARP_DLSS_PATH             = Join-Path $root 'dlss'
 $env:LARP_FSR_PATH              = Join-Path $root 'fsr'
 $env:LARP_XESS_PATH             = Join-Path $root 'xess'
-$env:LARP_XESS_FG               = '2'
+$env:LARP_XESS_FG               = if ($lcfg.frame_gen -eq '2x') { '2' } else { '0' }
 # Disable Streamline proxy so Intel XeSS 3.0.2 FG 2x (and FSR fallback) runs cleanly & vram_guard hooks D3D12 directly
 $env:LARP_STREAMLINE_DIR        = Join-Path $root 'streamline-off'
 $env:LARP_SDL_PATH              = $root
 
-# RTX 30xx/Ampere+ INT8 DLSS Preset M upscaler (FG handled by FSR 3.1.6 2x)
-$env:LARP_DLSS_INT8             = 'm-perf'
-$env:LARP_DLSS_INT8_DIR         = Join-Path $root 'dlss-int8'
-$env:LARP_DLSS_INT8_FG          = '0'
+# Upscaler & RTX 30xx/Ampere+ INT8 DLSS Preset M
+$env:LARP_UPSCALER              = $lcfg.upscaler
+if ($lcfg.upscaler -ne 'off') {
+    $env:LARP_UPSCALER_SCALE    = $upscalerScale
+}
+if ($lcfg.upscaler -eq 'dlss') {
+    $env:LARP_DLSS_INT8         = 'm-perf'
+    $env:LARP_DLSS_INT8_DIR     = Join-Path $root 'dlss-int8'
+    $env:LARP_DLSS_INT8_FG      = '0'
+} else {
+    $env:LARP_DLSS_INT8         = 'off'
+}
 
 # Display, controls & DualSense
-$env:LARP_RESOLUTION            = '1664x936'
-$env:LARP_FRAME_RATE            = '60'
-$env:LARP_DISPLAY_MODE          = 'borderless'
+$env:LARP_RESOLUTION            = $lcfg.resolution
+$env:LARP_FRAME_RATE            = $lcfg.frame_rate
+$env:LARP_DISPLAY_MODE          = $lcfg.display_mode
 $env:LARP_PERF_OVERLAY          = 'simple'
 $env:LARP_DS_TRIGGERS           = '1'
 $env:LARP_DS_HAPTICS            = '0'
@@ -239,12 +279,12 @@ $engineArgs = @(
 )
 
 Write-Host '====================================================================' -ForegroundColor Cyan
-Write-Host ' SeFruitProject — 6GB VRAM Smart Trim (DLSS INT8 M + FSR FG 2x)' -ForegroundColor Cyan
+Write-Host " SeFruitProject — $($lcfg.preset.ToUpper()) ($($lcfg.resolution) | $($lcfg.upscaler.ToUpper()) $($lcfg.upscaler_mode) | FG $($lcfg.frame_gen))" -ForegroundColor Cyan
 Write-Host '====================================================================' -ForegroundColor Cyan
 Write-Host "Executable   : $engineExe"
 Write-Host "Game         : $title (Series S mode)"
 Write-Host "Budgets      : stream_budget=3000 MB | card_budget=4500 MB"
-Write-Host "DLSS / FG    : DLSS Perf Preset M (INT8) + Intel XeSS 3.0.2 FG 2x (1664x936)"
+Write-Host "Display / FG : $($lcfg.resolution) $($lcfg.display_mode) @ $($lcfg.frame_rate) FPS | $($lcfg.upscaler.ToUpper()) ($($lcfg.upscaler_mode)) | XeSS FG $($lcfg.frame_gen)"
 Write-Host "Mods         : perf_opt.dll (F6 TP + Dynamic Pop), vram_guard.dll (WDDM Guard) + Menyoo DX12 (F8)"
 Write-Host "Cache Mode   : $cacheStatus" -ForegroundColor $(if ($cacheWarm) { 'Green' } else { 'Yellow' })
 

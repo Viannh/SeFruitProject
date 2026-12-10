@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SeFruitProject</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-gpu" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 10h4M15 14h4M6 18v2M10 18v2"/></symbol>
+    <symbol id="i-ram" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="1"/><path d="M6 11v2M10 11v2M14 11v2M18 11v2M5 17v2M19 17v2"/></symbol>
+    <symbol id="i-win" viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15M5 19l7-7"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/></symbol>
+    <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9zM2 9h20M12 21 8 9l4-6 4 6z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  </defs>
+</svg>
+
+<header class="titlebar" data-tauri-drag-region>
+  <img src="assets/logo.png" alt="" class="tb-logo" data-tauri-drag-region>
+  <span class="tb-title" data-tauri-drag-region>SeFruitProject</span>
+  <div class="tb-controls">
+    <button id="win-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button id="win-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8"/></svg></button>
+    <button id="win-close" class="close" title="Close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7M9.5 2.5l-7 7"/></svg></button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="assets/logo.png" alt="SeFruitProject logo">
+    </div>
+    <nav>
+      <button class="nav-item active" data-page="dashboard"><svg><use href="#i-home"/></svg>Dashboard</button>
+      <button class="nav-item" data-page="backup"><svg><use href="#i-archive"/></svg>Backup &amp; Restore</button>
+      <button class="nav-item" data-page="settings"><svg><use href="#i-gear"/></svg>Settings</button>
+    </nav>
+    <div class="side-foot">
+      <div class="side-ver" id="side-version">SeFruitProject Launcher</div>
+      <div class="side-engine">Engine: VODKA v0.5.2</div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <!-- ============================== DASHBOARD -->
+    <section class="page active" id="page-dashboard">
+      <div class="hero">
+        <div class="hero-text">
+          <h1><span>Your game.</span><span class="pink">Your settings.</span></h1>
+          <p>Optimize &bull; Play &bull; Enjoy</p>
+        </div>
+        <div class="hero-actions">
+          <div class="pill" id="sys-pill"><span class="dot"></span><span id="sys-pill-text">Detecting system…</span></div>
+          <button class="launch" id="launch-btn"><svg><use href="#i-play"/></svg><span id="launch-text">LAUNCH GAME</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-cpu"/></svg>Hardware detection</div>
+        <div class="hw-grid">
+          <div class="hw"><svg class="hw-ic"><use href="#i-cpu"/></svg><div><div class="hw-k">CPU</div><div class="hw-v" id="hw-cpu">…</div><div class="hw-s ok" id="hw-cpu-s"></div></div></div>
+          <div class="hw"><svg class="hw-ic green"><use href="#i-gpu"/></svg><div><div class="hw-k">GPU</div><div class="hw-v" id="hw-gpu">…</div><div class="hw-s ok" id="hw-gpu-s"></div></div></div>
+          <div class="hw"><svg class="hw-ic"><use href="#i-ram"/></svg><div><div class="hw-k">RAM</div><div class="hw-v" id="hw-ram">…</div><div class="hw-s ok" id="hw-ram-s"></div></div></div>
+          <div class="hw"><svg class="hw-ic blue"><use href="#i-win"/></svg><div><div class="hw-k">OS</div><div class="hw-v" id="hw-os">…</div><div class="hw-s ok" id="hw-os-s"></div></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-star"/></svg>Smart preset recommendation</div>
+        <div class="preset-row">
+          <div class="rec">
+            <div class="rec-badge"><svg><use href="#i-check"/></svg></div>
+            <div>
+              <div class="rec-name" id="rec-name">…</div>
+              <div class="rec-sub">Recommended for your system</div>
+            </div>
+            <p class="rec-reason" id="rec-reason"></p>
+          </div>
+          <div class="presets" data-group="preset">
+            <button class="opt preset" data-value="low"><span class="tag">Recommended</span><svg><use href="#i-leaf"/></svg><b>LOW VRAM</b><small>Stability &amp; reduced memory use</small></button>
+            <button class="opt preset" data-value="balanced"><span class="tag">Recommended</span><svg><use href="#i-scale"/></svg><b>BALANCED</b><small>936p Medium, the tested sweet spot</small></button>
+            <button class="opt preset" data-value="high"><span class="tag">Recommended</span><svg><use href="#i-gem"/></svg><b>HIGH QUALITY</b><small>Maximum visual fidelity (8 GB+)</small></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="col">
+          <div class="card">
+            <div class="card-head"><svg><use href="#i-monitor"/></svg>Display &amp; resolution</div>
+            <div class="res-row" data-group="resolution">
+              <button class="opt res" data-value="1280x720"><b>720p</b><small>1280 × 720</small><i></i></button>
+              <button class="opt res" data-value="1664x936"><b>936p</b><small>1664 × 936</small><i></i></button>
+              <button class="opt res" data-value="1920x1080"><b>1080p</b><small>1920 × 1080</small><i></i></button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><svg><use href="#i-sliders"/></svg>Advanced graphics</div>
+            <div class="adv">
+              <label>Upscaler</label>
+              <select id="sel-upscaler">
+                <option value="dlss">DLSS (INT8 Preset M)</option>
+                <option value="fsr">AMD FSR</option>
+                <option value="xess">Intel XeSS</option>
+                <option value="off">Off (native TAA)</option>
+              </select>
+              <label>FPS limit</label>
+              <div class="seg" data-group="frame_rate">
+                <button data-value="30">30</button><button data-value="40">40</button><button data-value="60">60</button>
+              </div>
+
+              <label>Upscaling quality</label>
+              <select id="sel-mode">
+                <option value="quality">Quality</option>
+                <option value="balanced">Balanced</option>
+                <option value="performance">Performance</option>
+                <option value="ultra performance">Ultra Performance</option>
+              </select>
+              <label>Display mode</label>
+              <div class="seg" data-group="display_mode">
+                <button data-value="borderless">Borderless</button><button data-value="windowed">Windowed</button>
+              </div>
+
+              <label>Frame generation</label>
+              <div class="seg" data-group="frame_gen">
+                <button data-value="off">Off</button><button data-value="2x">2x (XeSS)</button>
+              </div>
+              <span class="hint" id="adv-hint"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card session">
+          <div class="card-head"><svg><use href="#i-db"/></svg>Game status</div>
+          <div class="kv"><span>Shader cache</span><b id="st-cache">…</b></div>
+          <div class="cache-bar"><div id="st-cache-bar"></div></div>
+          <div class="kv"><span>Game folder</span><b id="st-game" class="path">…</b></div>
+          <div class="kv"><span>Engine</span><b id="st-engine">…</b></div>
+          <div class="divider"></div>
+          <div class="card-sub"><svg><use href="#i-clock"/></svg>Last session</div>
+          <div class="kv"><span>Played</span><b id="ls-when">-</b></div>
+          <div class="kv"><span>Duration</span><b id="ls-dur">-</b></div>
+          <div class="kv"><span>Peak VRAM</span><b id="ls-vram">-</b></div>
+          <div class="kv"><span>Peak GPU temp</span><b id="ls-temp">-</b></div>
+          <div class="kv"><span>Exit</span><b id="ls-exit">-</b></div>
+        </div>
+      </div>
+
+      <div class="foot-note"><svg><use href="#i-info"/></svg>Settings are applied before launch &bull; Existing optimization engine preserved &bull; Hotkeys in game: F8 Menyoo, F9 overlay, F10 menu</div>
+    </section>
+
+    <!-- ============================== BACKUP -->
+    <section class="page" id="page-backup">
+      <div class="page-head">
+        <div>
+          <h2>Backup &amp; Restore</h2>
+          <p>Saves, profile storage, settings.ini and launcher settings are copied into <code>backups\</code> next to the launcher.</p>
+        </div>
+        <div class="row-btns">
+          <button class="btn ghost" id="bk-open"><svg><use href="#i-folder"/></svg>Open folder</button>
+          <button class="btn primary" id="bk-create"><svg><use href="#i-plus"/></svg>Create backup</button>
+        </div>
+      </div>
+      <div class="card">
+        <div id="bk-list" class="bk-list"></div>
+      </div>
+      <div class="foot-note"><svg><use href="#i-info"/></svg>Restoring first makes an automatic "pre-restore" backup of your current saves, so nothing is lost.</div>
+    </section>
+
+    <!-- ============================== SETTINGS -->
+    <section class="page" id="page-settings">
+      <div class="page-head">
+        <div>
+          <h2>Settings</h2>
+          <p>Where the game lives and how the launcher behaves.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-folder"/></svg>Game folder</div>
+        <p class="muted">The folder that contains <code>game_scarlett_master.exe</code>. Saved in <code>game-path.txt</code>.</p>
+        <div class="path-row">
+          <div class="path-box" id="set-game">Not set</div>
+          <button class="btn primary" id="set-pick">Change…</button>
+          <button class="btn ghost" id="set-open-game">Open</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-gear"/></svg>Launcher</div>
+        <label class="switch-row">
+          <input type="checkbox" id="set-close">
+          <span class="switch"></span>
+          <span>Close the launcher after the game starts</span>
+        </label>
+        <div class="path-row">
+          <div class="path-box" id="set-root">…</div>
+          <button class="btn ghost" id="set-open-root">Install folder</button>
+          <button class="btn ghost" id="set-open-logs">Session logs</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-info"/></svg>About</div>
+        <p class="muted">SeFruitProject Launcher <span id="about-ver"></span>. Starts the game through <code>run-sefruit.ps1</code>, so runtime downloads, cache detection, background cleanup and telemetry keep working exactly as before.
+        Built on VODKA (skuza-oss) with LarpCity Neo patches. Source: github.com/Viannh/SeFruitProject</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <p id="modal-text"></p>
+    <div class="row-btns">
+      <button class="btn ghost" id="modal-no">Cancel</button>
+      <button class="btn primary" id="modal-yes">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
