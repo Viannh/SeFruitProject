@@ -125,12 +125,13 @@ D:\SeFruitProject\              <-- Extract SeFruitProject ANYWHERE (keep it in 
 
 ### Installation & Launch
 1. **Download the ready-to-play package:**
-   - Go to **[Latest Releases](https://github.com/Viannh/SeFruitProject/releases/latest)**, download **`SeFruitProject-v1.0.0-win64.zip`**, and extract it into its own folder anywhere (e.g. `D:\SeFruitProject`).
+   - Go to **[Latest Releases](https://github.com/Viannh/SeFruitProject/releases/latest)**, download **`SeFruitProject-v1.0.1-win64.zip`**, and extract it into its own folder anywhere (e.g. `D:\SeFruitProject`).
 2. *(Optional — Skip First-Run Shader Compilation)* If you already have a `cache\` folder from a compatible upstream `v0.4.14` / `v0.4.15` build on the same NVIDIA GPU & driver, **copy that `cache\` folder into `SeFruitProject\cache\`** for **0% shader rebuild (~9 s warm boot)**!
 3. **Double-click [`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd)**.
 4. On first launch:
    - If your game isn't next to `SeFruitProject` (`.\Game` or `..\Game`), the launcher will ask you **once** to paste the folder path containing `game_scarlett_master.exe` (e.g. `E:\MyGames\GTA6`) and save it to `game-path.txt`.
-   - Wait ~15 seconds while the script automatically fetches and SHA-256 verifies the official runtimes (D3D12, DLSS, FSR, SDL3, DLSS INT8) and configures NVIDIA Shader Heap — then **the game launches immediately!**
+   - Wait ~15 seconds while the script automatically fetches and SHA-256 verifies the official runtimes (D3D12, DLSS, FSR, SDL3, DLSS INT8) and configures NVIDIA Shader Heap.
+   - **Smart Cold/Warm Cache Detection:** If your `cache\` folder is empty, the launcher automatically runs with `LARP_LAZY_PIPELINES=0` so shaders & pipelines compile upfront with a visible progress bar (preventing first-run blackscreens). From the 2nd launch onward (or if you copied a warm `cache\`), it automatically switches to `LARP_LAZY_PIPELINES=1` (**~9 s warm boot**)!
 
 > [!TIP]
 > To change your game path later, delete `game-path.txt` or run `powershell -ExecutionPolicy Bypass -File run-sefruit.ps1 -ReconfigureGamePath`.  

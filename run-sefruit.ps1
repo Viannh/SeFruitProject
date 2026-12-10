@@ -8,6 +8,7 @@
 param(
     [switch]$SkipCleanup,
     [switch]$ReconfigureGamePath,
+    [switch]$ForcePreload,
     [int]$AutoTestSeconds = 0,
     [switch]$DryRun
 )
@@ -187,8 +188,31 @@ if (Test-Path $controlsIni) {
     $env:LARP_CONTROLS_INI      = $controlsIni
 }
 
-# 6GB VRAM pipeline & fast boot settings
-$env:LARP_LAZY_PIPELINES        = '1'
+# Smart cache detection:
+# - Cold start (< 2000 pipeline blobs on disk): disable LARP_LAZY_PIPELINES so shaders/pipelines
+#   compile upfront with the progress bar (prevents blackscreen / long freezes on first launch!).
+# - Warm cache (>= 2000 blobs built or copied from compatible v0.4.14/v0.4.15): enable
+#   LARP_LAZY_PIPELINES=1 for ~9s fast boot to menu!
+$blobDir = Join-Path $cacheDir 'pipelines\blobs'
+$cacheWarm = $false
+if (-not $ForcePreload -and (Test-Path -LiteralPath $blobDir)) {
+    $blobCount = 0
+    foreach ($f in [System.IO.Directory]::EnumerateFiles($blobDir, '*', [System.IO.SearchOption]::AllDirectories)) {
+        $blobCount++
+        if ($blobCount -ge 2000) {
+            $cacheWarm = $true
+            break
+        }
+    }
+}
+
+if ($cacheWarm) {
+    $env:LARP_LAZY_PIPELINES = '1'
+    $cacheStatus = 'WARM CACHE detected -> Fast Boot ON (LARP_LAZY_PIPELINES=1, ~9s to menu)'
+} else {
+    $env:LARP_LAZY_PIPELINES = '0'
+    $cacheStatus = 'COLD START -> Preloading shader/pipeline cache with progress bar (auto-switches to ~9s Fast Boot next run!)'
+}
 $env:LARP_KEEP_DRAWN_PIPELINES  = '0'
 $env:LARP_KEEP_WORLD_LOAD       = '1'
 $env:LARP_PIPELINE_WAIT_MS      = '8'
@@ -217,6 +241,7 @@ Write-Host "Game         : $title (Series S mode)"
 Write-Host "Budgets      : stream_budget=3000 MB | card_budget=4500 MB"
 Write-Host "DLSS / FG    : DLSS Perf Preset M (INT8) + FSR 3.1.6 FG 2x (1664x936)"
 Write-Host "Mods         : perf_opt.dll (F6 TP + Dynamic Pop), vram_guard.dll (WDDM Guard)"
+Write-Host "Cache Mode   : $cacheStatus" -ForegroundColor $(if ($cacheWarm) { 'Green' } else { 'Yellow' })
 
 if ($DryRun) {
     Write-Host "`n--- Environment ---" -ForegroundColor Yellow
