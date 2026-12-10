@@ -27,7 +27,9 @@ mods/sub_id.dll
 menyooStuff/Screenshots/*
 menyooStuff/*.log
 
-# Build artifacts
+# Build artifacts (SeFruitProject.exe & shader-replace are compiled fresh by GitHub Actions on each release)
+SeFruitProject.exe
+shader-replace/
 src-engine/target/
 src-engine/target-*/
 *.profraw

@@ -7,16 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.0)'
+        description: 'Release tag (e.g. v1.1.3)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.1.3'
 
 permissions:
   contents: write
 
 jobs:
-  package-release:
-    name: Package Windows x64 Ready-to-Play ZIP
+  build-and-publish:
+    name: Build & Package Windows x64 Ready-to-Play ZIP
     runs-on: windows-latest
     steps:
       - name: Checkout SeFruitProject
@@ -34,6 +34,54 @@ jobs:
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
           echo "zip_name=SeFruitProject-$tag-win64.zip" >> $env:GITHUB_OUTPUT
 
+      - name: Setup Rust toolchain (src-engine/rust-toolchain.toml)
+        shell: pwsh
+        working-directory: src-engine
+        run: |
+          rustup show active-toolchain
+          rustc --version
+          cargo --version
+
+      - name: Cache Cargo dependencies & build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-engine -> target
+
+      - name: Build SeFruitProject.exe (x86-64-v3 + Fat LTO) & DXC shaders
+        shell: pwsh
+        working-directory: src-engine
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $dxc = Get-ChildItem -LiteralPath $kits -Directory -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending |
+            ForEach-Object { Join-Path $_.FullName 'x64\dxc.exe' } |
+            Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+            Select-Object -First 1
+          if (-not $dxc) {
+            $cmd = Get-Command dxc.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $dxc = $cmd.Source }
+          }
+          if (-not $dxc) { throw 'dxc.exe not found on windows-latest runner!' }
+          Write-Host "Using DXC: $dxc"
+
+          $sha12 = "${{ github.sha }}".Substring(0, 12)
+          $tag = '${{ steps.meta.outputs.tag }}'
+          $env:DXC = $dxc
+          $env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
+          $env:CARGO_PROFILE_RELEASE_LTO = 'fat'
+          $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS = '1'
+          $env:VODKA_BUILD_ID = "sefruit-$tag-$sha12"
+
+          cargo build --release --locked -p larp --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
+
+          $exe = 'target\x86_64-pc-windows-msvc\release\SeFruitProject.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw "Missing built exe: $exe" }
+          $shdCount = (Get-ChildItem 'target\shader-replace' -File).Count
+          if ($shdCount -lt 100) { throw "Unexpected shader-replace count: $shdCount" }
+          Write-Host "Built $exe ($([math]::Round((Get-Item $exe).Length / 1MB, 2)) MB) + $shdCount shader-replace files!"
+
       - name: Stage plug-and-play release folder
         shell: pwsh
         run: |
@@ -42,8 +90,13 @@ jobs:
           if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
           New-Item -ItemType Directory -Force -Path $stage, "$stage\data\7952987A", "$stage\scripts" | Out-Null
 
+          $builtExe = 'src-engine\target\x86_64-pc-windows-msvc\release\SeFruitProject.exe'
+          $builtShaders = 'src-engine\target\shader-replace'
+
+          Copy-Item -Path $builtExe -Destination "$stage\SeFruitProject.exe" -Force
+          Copy-Item -Path $builtShaders -Destination "$stage\shader-replace" -Recurse -Force
+
           foreach ($file in @(
-            'SeFruitProject.exe',
             'dxgi.dll',
             'Play-SeFruitProject.cmd',
             'Setup-Runtimes.cmd',
@@ -61,11 +114,10 @@ jobs:
           Copy-Item -Path 'scripts\get-runtimes.ps1' -Destination "$stage\scripts\get-runtimes.ps1" -Force
           Copy-Item -Path 'mods' -Destination "$stage\mods" -Recurse -Force
           Copy-Item -Path 'menyooStuff' -Destination "$stage\menyooStuff" -Recurse -Force
-          Copy-Item -Path 'shader-replace' -Destination "$stage\shader-replace" -Recurse -Force
           Copy-Item -Path 'licenses' -Destination "$stage\licenses" -Recurse -Force
 
           # Safety check: ensure no private mods or logs are packaged
-          Get-ChildItem $stage -Recurse -Include '*sub_id*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+          Get-ChildItem $stage -Recurse -Include '*sub_id*','*leonida_id*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
           $outDir = Join-Path $env:RUNNER_TEMP 'dist'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
@@ -85,39 +137,39 @@ jobs:
           $notes = @"
           ## SeFruitProject $tag — Plug-and-Play 6 GB VRAM Edition (Windows x64)
 
-          **Download `$zip`, extract anywhere, and double-click `Play-SeFruitProject.cmd`!**
+          **Download `$zip`, extract anywhere, and double-click `Play-SeFruitProject.cmd`!**  
+          *(Built cleanly from source on GitHub Actions `windows-latest` with `x86-64-v3 + Fat LTO + codegen-units=1`.)*
 
-          ### What's New in $tag (`VODKA v0.5.1` Audio & Frame-Pacing Hotfix — 0% Cache Rebuild from `v1.1.0`!)
-          > **Zero cache rebuild from `v1.1.0`:** All `v1.1.0` (`v0.5.0`) compiled shaders and pipeline blobs stay 100% intact! *(If upgrading from `v1.0.x`, delete old `cache\shaders` & `cache\pipelines\blobs` once; keep `cache\dstorage` & `data\` saves.)*
+          ### What's New in $tag (`VODKA v0.5.2` Base — 0% Full Shader Recompile from `v1.1.0+`!)
+          > **Drop-in upgrade from `v1.1.0`/`v1.1.1`/`v1.1.2`:** Zero shader-translator cache invalidation! All compiled `v0.5.x` shaders stay intact (only 1 particle shader `2561af9577c47289` recompiles in ~1 s). *(Upgrading from `v1.0.x` requires deleting old `cache\shaders` & `cache\pipelines\blobs` once; keep `cache\dstorage` & `data\` saves.)*
 
-          - **Audio Crackling & Frame-Pacing Hotfix (`VODKA v0.5.1` `f57e5a4`):**
-            - Preserves `THREAD_PRIORITY_TIME_CRITICAL` for the audio mixer and `THREAD_PRIORITY_HIGHEST` for `larp-apu` / `larp-dsp` (fixes audio crackling on busy CPUs).
-            - Restores `larp-relay` / `larp-land` to full MMCSS `"Games"` on `>12T` CPUs (`ABOVE_NORMAL` on `<=12T`), restores `1.5 ms` frame-cap `SPIN_MARGIN`, raises `WaitOnAddress` safety-net to `25 ms` (LarpCity `#5602`), and keeps DirectStorage decompression at `BELOW_NORMAL`.
-          - **936p Medium Preset + Full Draw Distance (`LOD 1.00`, `perf_opt.ini` `0.68–1.00`):** Upgraded visual preset (Medium shadows, reflections, volumetrics, materials, and textures) while holding **`31.69 FPS` avg native (`62.6–65.1 FPS` real shown pictures with Intel XeSS 3.0.2 FG 2x)** at `5,227` avg draws (`8,064` peak draws = `28.7 FPS` native!), **`1.449 µs/draw`**, **`0.45 ms` GPU wait (-71%)**, and **`0` stalls**! *(Tip: if your 6 GB VRAM feels tight in long sessions, drop only `texture_detail` to `2 levels down` via `F10`.)*
-          - **Massive City CPU Speedup (`VODKA v0.5.0` Waves 1–8) + Intel XeSS 3.0.2 FG 2x (`LARP_XESS_FG=2`):** Verified `33.91 FPS` avg native (`65–71.4 FPS` real shown pictures, `0.1 ms` XeLL latency, `-34.3%` CPU frame prep, `0` stalls).
-          - **NVIDIA Visual Fixes + Transparent Top-Center FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar + Menyoo DX12 (`F8`).**
+          - **Rebased onto `VODKA v0.5.2` (`9ce1d88`):**
+            - **Fixed background/Alt-Tab `nvwgf2umx.dll` crash (`0xC0000005`)** via COM `AddRef` pinning on deferred command lists (`thin.rs`).
+            - **Fixed cars vanishing when shot/crashed & RT copy refusals (`#158`, `#164`)** — preserves RT `compactable` flag across in-place updates.
+            - **Tight-budget VRAM headroom & Ray Reconstruction descriptor ring (`PR #150`)** — stops per-frame `CreateDescriptorHeap` churn on 6–8 GB GPUs.
+            - **Bounded blob writer queue (`PR #153`, `#149`)** — prevents 32 GB RAM exhaustion during shader compilation.
+            - **Explicit VSync toggle (`LARP_VSYNC=1`) + DLSS Frame Gen pacing fix** (`2-buffer` swap chain, `COPY_SLOTS = 12`).
+            - **Dynamic Weather Fix (Experimental, opt-in `LARP_WEATHER_FIX=1`)** ported from `sov87/larp-weather-fix`.
+            - **Restored `precise` qualifiers on particle shader `2561af9577c47289`** + automatic foreign `shader-replace` fallback safety.
+          - **Includes `VODKA v0.5.1` Audio & Frame-Pacing Hotfix + `v0.5.0` +27% City CPU Speedup (Waves 1–8) + Intel XeSS 3.0.2 FG 2x.**
+          - **936p Medium Preset + Full Draw Distance (`LOD 1.00`, `perf_opt.ini` `0.68–1.00`):** Verified `31.69 FPS` avg native (`62.6–65.1 FPS` XeSS FG 2x), `1.449 µs/draw`, `0.45 ms` GPU wait, `0` stalls.
+          - **Clean Top-Center Transparent Glass FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar + Menyoo DX12 (`F8`).**
 
           ### What's Included
-          - **`SeFruitProject.exe`** — Portable `x86-64-v3` + Fat LTO + `codegen-units=1` build on `VODKA v0.5.0` with LarpCity Neo patches (`LARP_OPT_RECORD_PRIORITY`, `LARP_NEO_RT_COUNTS_ON_CARD`, `LARP_NEO_CARD_RESERVE`, `LARP_ASYNC_PIPELINES`), compute pipeline preloading, Fast Boot cache progress bar, and transparent top-center FPS HUD.
+          - **`SeFruitProject.exe`** — Portable `x86-64-v3` + Fat LTO + `codegen-units=1` cloud-built binary with LarpCity Neo patches (`LARP_OPT_RECORD_PRIORITY`, `LARP_NEO_RT_COUNTS_ON_CARD`, `LARP_NEO_CARD_RESERVE`, `LARP_ASYNC_PIPELINES`), compute pipeline preloading, Fast Boot cache progress bar, and transparent top-center FPS HUD.
           - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** — First-run game folder prompt, automatic SHA-256 verified runtime downloader (`D3D12`, `DLSS`, `FSR 3.1.6`, `Intel XeSS 3.0.2`, `SDL3`, `DLSS INT8`), NVIDIA Shader Heap setup, background VRAM cleaner, and GPU telemetry logger.
-          - **6 GB VRAM "Smart Trim" Preset** (`data/7952987A/settings.ini`) — `1664×936` DLSS Performance INT8 Preset M + Intel XeSS 3.0.2 FG 2x.
-          - **2 Original SeFruitProject C Mods** — `mods/vram_guard.dll` (WDDM 6 GB VRAM guard) & `mods/perf_opt.dll` v3 (30+ FPS Dynamic LOD + per-frame population clamp + `F6` Safe Waypoint Teleport), with full `.c` source included.
+          - **936p Medium Balanced 6 GB Preset** (`data/7952987A/settings.ini`) + **2 Original SeFruitProject C Mods** (`mods/vram_guard.dll`, `mods/perf_opt.dll` v3 with full `.c` source).
           - **Menyoo DX12 (`F8`)** (`dxgi.dll` + `menyooStuff/`) by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12).
-          - **Clean `v0.5.0` `shader-replace/` (176 files)** + `controls.ini` (Classic PC KB+M).
-
-          ### Verified Benchmarks (RTX 3060 Laptop 6 GB · Ryzen 7 6800H)
-          - **57.4-minute nonstop marathon:** Avg **`27.09 FPS` base (`~54–60 FPS` FG 2x)** · Median **`27.9 FPS`** · **96.9% of time at `40–60 FPS`** · **0 crashes** · **0 WDDM collapses**.
-          - **CPU prep efficiency:** `-15.5%` faster per draw call (`1.952 → 1.649 µs/draw`).
-          - **6 GB VRAM headroom:** Peak VRAM dropped to `5,772 MiB` (`223 MiB` free) with `CARD_RESERVE` + `CARD_TRIM`.
+          - **Clean `v0.5.2` `shader-replace/` (176 files)** + `controls.ini` (Classic PC KB+M).
 
           <details>
           <summary>🇮🇩 Ringkasan Bahasa Indonesia</summary>
 
-          Unduh **`$zip`**, ekstrak, lalu klik dua kali **`Play-SeFruitProject.cmd`**. Pada pemakaian pertama cukup masukkan folder berisi `game_scarlett_master.exe`, runtime resmi (D3D12, DLSS, FSR, SDL3, DLSS INT8) akan otomatis diunduh & diverifikasi SHA-256, lalu game langsung jalan!
+          Unduh **`$zip`**, ekstrak, lalu klik dua kali **`Play-SeFruitProject.cmd`**. Pada pemakaian pertama cukup masukkan folder berisi `game_scarlett_master.exe`, runtime resmi (D3D12, DLSS, FSR, Intel XeSS 3.0.2, SDL3, DLSS INT8) otomatis diunduh & diverifikasi SHA-256, lalu game langsung jalan! *(Jika update dari `v1.1.0`/`v1.1.1`/`v1.1.2`, cukup timpa `SeFruitProject.exe` dan folder `shader-replace\` — 0% compile ulang cache!)*
 
           </details>
 
-          > **Disclaimer:** Contains NO copyrighted game files (`game_scarlett_master.exe`). Licensed under **GPL-3.0-or-later** — see `CREDITS.md` for full upstream credits (`larpcity/larp`, `skuza-oss/vodka`, `larpcity/larpcity-neo`, `joeplenty/menyoo-dx12`, `VI-Ultrawide`, `dlssg_for_sm86`).
+          > **Disclaimer:** Contains NO copyrighted game files (`game_scarlett_master.exe`). Licensed under **GPL-3.0-or-later** — see `CREDITS.md` for full upstream credits (`larpcity/larp`, `skuza-oss/vodka`, `larpcity/larpcity-neo`, `joeplenty/menyoo-dx12`, `VI-Ultrawide`, `dlssg_for_sm86`, `sov87/larp-weather-fix`).
           "@
           $notes | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'RELEASE_NOTES.md') -Encoding utf8
 
