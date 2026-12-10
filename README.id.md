@@ -88,11 +88,28 @@ Seluruh grafik dan angka di bawah ini direkam langsung dari sesi bermain nyata p
 
 ---
 
-## 🎮 Cara Pakai (3 Langkah Langsung Main)
+## 🎮 Cara Pakai & Penempatan Folder
 
-1. Buka halaman **[Releases Terbaru](https://github.com/Viannh/SeFruitProject/releases/latest)**, unduh **`SeFruitProject-v1.0.0-win64.zip`**, lalu ekstrak (contoh ke `D:\SeFruitProject`).
-2. Klik dua kali **[`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd)**.
-3. Pada pemakaian pertama, masukkan lokasi folder game berisi `game_scarlett_master.exe` → script otomatis unduh runtime resmi (~15 detik) → **game langsung jalan!**
+### Di Mana Menaruh Folder `SeFruitProject`?
+**Bebas ditaruh di folder terpisah mana saja** (misalnya `D:\SeFruitProject` atau `C:\Games\SeFruitProject`) — **TIDAK perlu ditaruh di dalam folder game!** Jangan menimpa folder game atau folder launcher lain.
+
+```text
+E:\FolderGameKu\GTA6\           <-- Folder game Anda (berisi game_scarlett_master.exe), bebas di drive mana saja
+D:\SeFruitProject\              <-- Ekstrak SeFruitProject di folder terpisah mana saja
+  ├── Play-SeFruitProject.cmd   <-- Klik dua kali ini untuk main!
+  ├── SeFruitProject.exe
+  ├── game-path.txt             <-- Otomatis dibuat saat pertama jalan (menyimpan alamat folder game Anda)
+  └── cache\                    <-- Otomatis dibuat saat start pertama (atau copy folder cache\ kompatibel ke sini!)
+```
+
+### Langkah Menjalankan
+1. Buka halaman **[Releases Terbaru](https://github.com/Viannh/SeFruitProject/releases/latest)**, unduh **`SeFruitProject-v1.0.0-win64.zip`**, lalu ekstrak ke folder terpisah mana saja (contoh `D:\SeFruitProject`).
+2. *(Opsional — 0% Rebuild Cache)* Jika sebelumnya sudah punya folder `cache\` dari build upstream `v0.4.14` / `v0.4.15` di GPU & driver NVIDIA yang sama, tinggal **copy folder `cache\` tersebut ke `SeFruitProject\cache\`** agar langsung boot ~9 detik tanpa compile ulang shader!
+3. Klik dua kali **[`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd)**.
+4. Pada pemakaian pertama:
+   - Jika folder game tidak berada tepat di sebelah folder `SeFruitProject` (`.\Game` atau `..\Game`), launcher akan meminta Anda menempel (*paste*) alamat folder yang berisi `game_scarlett_master.exe` **satu kali saja** (tersimpan di `game-path.txt`).
+   - Script otomatis mengunduh & memverifikasi runtime resmi (~15 detik) → **game langsung jalan!**
+   - *(Ingin ganti lokasi folder game nanti? Hapus `game-path.txt` atau jalankan `run-sefruit.ps1 -ReconfigureGamePath`.)*
 
 ---
 

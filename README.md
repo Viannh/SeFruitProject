@@ -111,13 +111,26 @@ All charts and metrics below were captured directly from real gameplay logs on a
 - **CPU:** Modern x86-64 with AVX2 (Intel 4th Gen+ or AMD Ryzen)
 - **Game:** Your own legal game directory containing `game_scarlett_master.exe`
 
+### Where to Place `SeFruitProject` (Folder Layout)
+**You can extract `SeFruitProject` into ANY separate folder on your PC** (for example `D:\SeFruitProject` or `C:\Games\SeFruitProject`) — **it does NOT need to be placed inside your game folder!** Never extract it directly over your game directory or another compatibility layer folder.
+
+```text
+E:\MyGames\GTA6\                <-- Your existing game folder (contains game_scarlett_master.exe)
+D:\SeFruitProject\              <-- Extract SeFruitProject ANYWHERE (keep it in its own folder)
+  ├── Play-SeFruitProject.cmd   <-- Double-click this to play!
+  ├── SeFruitProject.exe
+  ├── game-path.txt             <-- Auto-created on 1st run (saves your custom game folder path)
+  └── cache\                    <-- Auto-built on 1st run (or copy an existing compatible cache\ here!)
+```
+
 ### Installation & Launch
 1. **Download the ready-to-play package:**
-   - Go to **[Latest Releases](https://github.com/Viannh/SeFruitProject/releases/latest)**, download **`SeFruitProject-v1.0.0-win64.zip`**, and extract it anywhere (e.g. `D:\SeFruitProject`).
-2. **Double-click [`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd)**.
-3. On first launch:
-   - Paste the folder path containing `game_scarlett_master.exe` (saved to `game-path.txt`).
-   - Wait ~15 seconds while the script automatically fetches and verifies the official runtimes (D3D12, DLSS, FSR, SDL3, DLSS INT8) and configures NVIDIA Shader Heap — then **the game launches immediately!**
+   - Go to **[Latest Releases](https://github.com/Viannh/SeFruitProject/releases/latest)**, download **`SeFruitProject-v1.0.0-win64.zip`**, and extract it into its own folder anywhere (e.g. `D:\SeFruitProject`).
+2. *(Optional — Skip First-Run Shader Compilation)* If you already have a `cache\` folder from a compatible upstream `v0.4.14` / `v0.4.15` build on the same NVIDIA GPU & driver, **copy that `cache\` folder into `SeFruitProject\cache\`** for **0% shader rebuild (~9 s warm boot)**!
+3. **Double-click [`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd)**.
+4. On first launch:
+   - If your game isn't next to `SeFruitProject` (`.\Game` or `..\Game`), the launcher will ask you **once** to paste the folder path containing `game_scarlett_master.exe` (e.g. `E:\MyGames\GTA6`) and save it to `game-path.txt`.
+   - Wait ~15 seconds while the script automatically fetches and SHA-256 verifies the official runtimes (D3D12, DLSS, FSR, SDL3, DLSS INT8) and configures NVIDIA Shader Heap — then **the game launches immediately!**
 
 > [!TIP]
 > To change your game path later, delete `game-path.txt` or run `powershell -ExecutionPolicy Bypass -File run-sefruit.ps1 -ReconfigureGamePath`.  
