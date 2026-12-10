@@ -637,6 +637,60 @@ mod sampler {
                 }
                 (n, sum) = (n + 1, sum + ms);
             }
+            if Size::of(self.toggles) == Size::Simple {
+                // Sleek single-line top-center transparent HUD pill:
+                // e.g. "27 (54) FPS | 37.0 ms | 1% 21"
+                const CYAN: [u8; 3] = [0x38, 0xbd, 0xf8];
+                const MUTED: [u8; 3] = [0x94, 0xa3, 0xb8];
+                const SEP: [u8; 3] = [0x64, 0x74, 0x8b];
+                const OK: [u8; 3] = [0x4a, 0xde, 0x80];
+                const WARN: [u8; 3] = [0xfb, 0xbf, 0x24];
+                const DANGER: [u8; 3] = [0xf8, 0x71, 0x71];
+
+                let mut spans = Vec::new();
+                let mut col = 0u16;
+                let mut push = |text: String, tone: Tone| {
+                    let len = text.chars().count() as u16;
+                    spans.push(span(col, text, tone));
+                    col += len;
+                };
+
+                if n > 0 {
+                    let fps = n as f32 * 1000.0 / sum;
+                    let ms = sum / n as f32;
+                    push(format!("{fps:.0}"), Tone::Heading);
+                    if let Some(shown) = shown {
+                        push(format!(" ({shown:.0})"), Tone::Rgb(OK));
+                    }
+                    push(" FPS".into(), Tone::Rgb(MUTED));
+                    push(" | ".into(), Tone::Rgb(SEP));
+                    push(format!("{ms:.1}"), Tone::Rgb(CYAN));
+                    push(" ms".into(), Tone::Rgb(MUTED));
+                } else {
+                    push("-- FPS".into(), Tone::Rgb(MUTED));
+                    push(" | ".into(), Tone::Rgb(SEP));
+                    push("-- ms".into(), Tone::Rgb(MUTED));
+                }
+                push(" | ".into(), Tone::Rgb(SEP));
+                push("1% ".into(), Tone::Rgb(MUTED));
+                if let Some([one, _, _]) = super::frame_lows(self.minute.iter().copied()) {
+                    let low_fps = 1000.0 / one.max(0.001);
+                    let low_rgb = if low_fps >= 24.0 {
+                        OK
+                    } else if low_fps >= 15.0 {
+                        WARN
+                    } else {
+                        DANGER
+                    };
+                    push(format!("{low_fps:.0}"), Tone::Rgb(low_rgb));
+                } else {
+                    push("-".into(), Tone::Rgb(MUTED));
+                }
+                return Panel {
+                    columns: col.max(1),
+                    rows: vec![Row { band: Band::HudBar, spans }],
+                };
+            }
             let longest = self.times.iter().copied().fold(0.0f32, f32::max);
             let mut head = Vec::new();
             if n > 0 {
@@ -656,14 +710,6 @@ mod sampler {
                 head.push(span(3, "fps", Tone::Dim));
             }
             let mut rows = vec![Row { band: Band::Head, spans: head }];
-            if Size::of(self.toggles) == Size::Simple {
-                if let Some([one, _, _]) = super::frame_lows(self.minute.iter().copied()) {
-                    rows.push(line("1% low", rate_and_time(one), Tone::Value));
-                } else {
-                    rows.push(line("1% low", "-", Tone::Dim));
-                }
-                return Panel { columns: COLUMNS, rows };
-            }
             // The frames' times, a bar each, the top of the graph the
             // longest (at least 33.3 ms, a frame at 30 fps); one more than
             // half again as long as the median is a hitch.

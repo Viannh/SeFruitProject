@@ -257,6 +257,22 @@ pub(crate) fn record(
     viewed: DXGI_FORMAT,
     blend: bool,
 ) -> bool {
+    record_rect(host, list, back, [0, 0, size[0], size[1]], format, plane, viewed, blend)
+}
+
+/// Like [`record`], but draws `plane` into the sub-rectangle `rect` (`[x, y, width, height]`)
+/// of `back` (used by alpha-blended overlay HUD elements).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn record_rect(
+    host: &crate::host::Host,
+    list: &ID3D12GraphicsCommandList,
+    back: &ID3D12Resource,
+    rect: [u32; 4],
+    format: DXGI_FORMAT,
+    plane: &ID3D12Resource,
+    viewed: DXGI_FORMAT,
+    blend: bool,
+) -> bool {
     let Some(pass) = pass(&host.device) else { return false };
     let Some(pipeline) = pass.pipeline(&host.device, format, blend) else { return false };
     let slot = pass.next.fetch_add(1, Ordering::Relaxed) % VIEWS;
@@ -286,14 +302,19 @@ pub(crate) fn record(
         list.SetGraphicsRoot32BitConstants(1, constants.len() as u32, constants.as_ptr().cast(), 0);
         list.OMSetRenderTargets(1, Some(&target), false, None);
         list.RSSetViewports(&[D3D12_VIEWPORT {
-            TopLeftX: 0.0,
-            TopLeftY: 0.0,
-            Width: size[0] as f32,
-            Height: size[1] as f32,
+            TopLeftX: rect[0] as f32,
+            TopLeftY: rect[1] as f32,
+            Width: rect[2] as f32,
+            Height: rect[3] as f32,
             MinDepth: 0.0,
             MaxDepth: 1.0,
         }]);
-        list.RSSetScissorRects(&[RECT { left: 0, top: 0, right: size[0] as i32, bottom: size[1] as i32 }]);
+        list.RSSetScissorRects(&[RECT {
+            left: rect[0] as i32,
+            top: rect[1] as i32,
+            right: (rect[0] + rect[2]) as i32,
+            bottom: (rect[1] + rect[3]) as i32,
+        }]);
         list.IASetPrimitiveTopology(windows::Win32::Graphics::Direct3D::D3D_PRIMITIVE_TOPOLOGY(4));
         list.DrawInstanced(3, 1, 0, 0);
     }

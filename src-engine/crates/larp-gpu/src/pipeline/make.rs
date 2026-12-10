@@ -916,7 +916,10 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
     }
     CREATED[usize::from(p.computes())].fetch_add(1, Ordering::Relaxed);
     let p = shared(p);
-    if !lazy_pipelines() {
+    // Preload compute pipelines even when LARP_LAZY_PIPELINES=1: there are only ~2k
+    // compute pipelines (all kept in memory); loading them from SSD blobs takes ~2s on
+    // workers and eliminates 150-445ms synchronous compute stalls during gameplay.
+    if !lazy_pipelines() || p.computes() {
         queue(&p);
     }
     p

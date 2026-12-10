@@ -81,10 +81,10 @@ Seluruh grafik dan angka di bawah ini direkam langsung dari sesi bermain nyata p
 ## ✨ Fitur Utama SeFruitProject
 
 - **🚀 Plug-and-Play Launcher ([`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd) + [`run-sefruit.ps1`](run-sefruit.ps1)):** Otomatis setup folder game, otomatis unduh runtime resmi SHA-256 (`D3D12`, `DLSS`, `FSR 3.1.6`, `SDL3`, `DLSS INT8`), atur NVIDIA Shader Heap, bersihkan aplikasi pemakan VRAM, dan rekam log telemetri GPU.
-- **⚡ Engine Custom Build ([`SeFruitProject.exe`](SeFruitProject.exe) — `x86-64-v3` + PGO + Fat LTO):** Dikompilasi dengan PGO dari profil 3D gameplay hingga `10.140 draws/frame` + Fat LTO + portabel `x86-64-v3` (Intel Gen 4+ & AMD Ryzen).
+- **⚡ Engine Custom Build ([`SeFruitProject.exe`](SeFruitProject.exe) — `x86-64-v3` + PGO + Fat LTO):** Dikompilasi dengan PGO dari profil 3D gameplay hingga `10.140 draws/frame` + Fat LTO + portabel `x86-64-v3`, lengkap dengan **preload compute pipeline** (menghilangkan stutter 150–445 ms saat bermain tetap dengan boot cepat ~11 dtk) dan **HUD FPS Transparan Tengah-Atas (`F9`)** yang bersih, ringkas, dan tidak memakan ruang layar.
 - **🛡️ 2 Mod Native C Asli SeFruitProject:** [`mods/vram_guard.dll`](mods/vram_guard/src/vram_guard.c) (anti kolaps 3 FPS WDDM di 6 GB VRAM) & [`mods/perf_opt.dll`](mods/perf_opt/src/perf_opt.c) (optimasi populasi dinamis + `F6` Safe Waypoint Teleport).
 - **🎛️ Preset 6 GB VRAM "Smart Trim" ([`data/7952987A/settings.ini`](data/7952987A/settings.ini)):** `1664×936` DLSS Perf INT8 Preset M + AMD FSR 3.1.6 FG 2x + 50 trim grafis presisi tanpa merusak visual utama.
-- **🧩 Porting 4 Patch Performa Zero-Cache-Rebuild dari LarpCity Neo:** `LARP_OPT_RECORD_PRIORITY=1`, `LARP_NEO_RT_COUNTS_ON_CARD=1`, `LARP_NEO_CARD_RESERVE=1` + `LARP_NEO_CARD_TRIM=1`, dan `LARP_ASYNC_PIPELINES=1`.
+- **🧩 Porting Patch Performa Zero-Cache-Rebuild dari LarpCity Neo:** `LARP_OPT_RECORD_PRIORITY=1`, `LARP_NEO_RT_COUNTS_ON_CARD=1`, `LARP_NEO_CARD_RESERVE=1` (`LARP_NEO_CARD_TRIM=0` agar tidak memicu micro-stutter eviksi tekstur), dan `LARP_ASYNC_PIPELINES=1`.
 
 ---
 
@@ -103,7 +103,7 @@ D:\SeFruitProject\              <-- Ekstrak SeFruitProject di folder terpisah ma
 ```
 
 ### Langkah Menjalankan
-1. Buka halaman **[Releases Terbaru](https://github.com/Viannh/SeFruitProject/releases/latest)**, unduh **`SeFruitProject-v1.0.1-win64.zip`**, lalu ekstrak ke folder terpisah mana saja (contoh `D:\SeFruitProject`).
+1. Buka halaman **[Releases Terbaru](https://github.com/Viannh/SeFruitProject/releases/latest)**, unduh **`SeFruitProject-v1.0.2-win64.zip`**, lalu ekstrak ke folder terpisah mana saja (contoh `D:\SeFruitProject`).
 2. *(Opsional — 0% Rebuild Cache)* Jika sebelumnya sudah punya folder `cache\` dari build upstream `v0.4.14` / `v0.4.15` di GPU & driver NVIDIA yang sama, tinggal **copy folder `cache\` tersebut ke `SeFruitProject\cache\`** agar langsung boot ~9 detik tanpa compile ulang shader!
 3. Klik dua kali **[`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd)**.
 4. Pada pemakaian pertama:
@@ -118,6 +118,7 @@ D:\SeFruitProject\              <-- Ekstrak SeFruitProject di folder terpisah ma
 
 | Tombol | Fungsi |
 |---|---|
+| `F8` | Buka/Tutup **Menyoo DX12** trainer & Mission Launcher ([`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12)) *(tutup saat main agar FPS maksimal)* |
 | `F9` | Ganti tampilan overlay performa (Off / Simple / Full) |
 | `F10` | Menu pengaturan grafis live |
 | `F6` | Teleport aman ke Waypoint peta (`perf_opt.dll`) |
@@ -130,5 +131,5 @@ D:\SeFruitProject\              <-- Ekstrak SeFruitProject di folder terpisah ma
 ## 🙏 Sumber & Kredit
 
 Lihat rincian penuh di **[`CREDITS.md`](CREDITS.md)**:
-- **Upstream Open-Source:** [larpcity/larp](https://github.com/larpcity/larp), [skuza-oss/vodka](https://github.com/skuza-oss/vodka), [larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo), [outcome/VI-Ultrawide](https://github.com/outcome/VI-Ultrawide), [sdli1995/dlssg_for_sm86](https://github.com/sdli1995/dlssg_for_sm86).
+- **Upstream Open-Source:** [larpcity/larp](https://github.com/larpcity/larp), [skuza-oss/vodka](https://github.com/skuza-oss/vodka), [larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo), [joeplenty/menyoo-dx12](https://github.com/joeplenty/menyoo-dx12), [outcome/VI-Ultrawide](https://github.com/outcome/VI-Ultrawide), [sdli1995/dlssg_for_sm86](https://github.com/sdli1995/dlssg_for_sm86).
 - **Karya Asli SeFruitProject (`Viannh/SeFruitProject`):** `vram_guard.dll`, `perf_opt.dll`, integrasi patch Neo + build PGO `x86-64-v3`, preset 6 GB Smart Trim, dan *plug-and-play telemetry launcher*.

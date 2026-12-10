@@ -64,6 +64,8 @@ pub enum Band {
     /// scale). The row is three pixels higher than the bar. Its spans are
     /// not drawn.
     Meter { parts: Vec<(u16, [u8; 3])>, mark: Option<u16>, thick: u8 },
+    /// Sleek single-line semi-transparent top-center HUD pill.
+    HudBar,
 }
 
 /// Text at a column of the panel's grid.
@@ -86,6 +88,12 @@ pub struct Row {
 pub struct Panel {
     pub columns: u16,
     pub rows: Vec<Row>,
+}
+
+impl Panel {
+    pub(crate) fn is_hud_bar(&self) -> bool {
+        self.rows.len() == 1 && self.rows[0].band == Band::HudBar
+    }
 }
 
 /// A place a panel is drawn at, each with a panel of its own: the middle
@@ -453,7 +461,7 @@ fn row_height(band: &Band, look: &Look) -> u32 {
         Band::Rule => RULE_H,
         Band::Bars(_) | Band::Head => 2 * look.row,
         Band::Meter { thick, .. } => u32::from(*thick) + 3,
-        Band::Plain | Band::Selected => look.row,
+        Band::Plain | Band::Selected | Band::HudBar => look.row,
     }
 }
 
@@ -486,6 +494,134 @@ pub(crate) struct Picture {
     pub(crate) width: u32,
     pub(crate) height: u32,
     pub(crate) pixels: Vec<[u8; 3]>,
+}
+
+/// An alpha-blended panel drawn: `width` x `height` pixels, premultiplied RGBA8.
+struct RgbaPicture {
+    width: u32,
+    height: u32,
+    pixels: Vec<[u8; 4]>,
+}
+
+/// Draws a sleek, compact, semi-transparent rounded-pill HUD bar (premultiplied RGBA8)
+/// with anti-aliased glass edges, delicate border, and crisp 100%-opaque drop-shadowed text.
+fn raster_hud_bar(panel: &Panel, scale: f32) -> RgbaPicture {
+    const HUD_CELL_W: u32 = 11;
+    const HUD_PAD_X: u32 = 12;
+    const HUD_PAD_Y: u32 = 5;
+    const CAP_H: u32 = 14; // rows 0..7 of 9 after Scale2x (no descenders in FPS pill)
+
+    let px = |v: u32| (v as f32 * scale).round() as u32;
+    let w_logical = 2 * HUD_PAD_X + u32::from(panel.columns) * HUD_CELL_W;
+    let h_logical = 2 * HUD_PAD_Y + CAP_H;
+    let width = px(w_logical).max(4);
+    let height = px(h_logical).max(4);
+
+    // Premultiplied float RGBA canvas for artifact-free Porter-Duff SrcOver compositing.
+    let mut buf = vec![[0.0f32; 4]; (width * height) as usize];
+    let over = |dst: &mut [f32; 4], rgb: [u8; 3], sa: f32| {
+        if sa <= 0.0 {
+            return;
+        }
+        let inv = 1.0 - sa;
+        dst[0] = (f32::from(rgb[0]) / 255.0) * sa + dst[0] * inv;
+        dst[1] = (f32::from(rgb[1]) / 255.0) * sa + dst[1] * inv;
+        dst[2] = (f32::from(rgb[2]) / 255.0) * sa + dst[2] * inv;
+        dst[3] = sa + dst[3] * inv;
+    };
+
+    // SDF rounded pill with subtle translucent dark frosted glass + 1px glass hairline border.
+    let hw = width as f32 * 0.5;
+    let hh = height as f32 * 0.5;
+    let radius = (hh - 0.5).min((10.0 * scale).max(5.0));
+    let bx = (hw - radius - 0.5).max(0.0);
+    let by = (hh - radius - 0.5).max(0.0);
+    for y in 0..height {
+        let py = y as f32 + 0.5;
+        let dy = (py - hh).abs() - by;
+        for x in 0..width {
+            let px_f = x as f32 + 0.5;
+            let dx = (px_f - hw).abs() - bx;
+            let sdf = dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - radius;
+            let fill_cov = (0.5 - sdf).clamp(0.0, 1.0);
+            if fill_cov <= 0.0 {
+                continue;
+            }
+            let at = (y * width + x) as usize;
+            // Subtle dark translucent glass (~42% opacity)
+            over(&mut buf[at], [10, 14, 20], 0.42 * fill_cov);
+            // Crisp 1px semi-transparent white rim
+            let inner_cov = (-0.7 - sdf).clamp(0.0, 1.0);
+            let border_cov = (fill_cov - inner_cov).clamp(0.0, 1.0);
+            if border_cov > 0.0 {
+                over(&mut buf[at], [255, 255, 255], 0.16 * border_cov);
+            }
+        }
+    }
+
+    // Draw 1px drop shadow + crisp 100%-opaque anti-aliased glyphs.
+    if let Some(row) = panel.rows.first() {
+        let top = HUD_PAD_Y;
+        let shadow_shift = (scale.round() as u32).max(1);
+        for pass in 0..2 {
+            let is_shadow = pass == 0;
+            for span in &row.spans {
+                let colour = if is_shadow { [0, 0, 0] } else { tone(span.tone) };
+                let alpha_mul = if is_shadow { 0.65 } else { 1.0 };
+                for (i, c) in span.text.chars().enumerate() {
+                    let column = u32::from(span.column) + i as u32;
+                    if column >= u32::from(panel.columns) {
+                        break;
+                    }
+                    if c == ' ' {
+                        continue;
+                    }
+                    let glyph = font::glyph(c);
+                    let left = HUD_PAD_X + column * HUD_CELL_W;
+                    let k = scale;
+                    let dx = if is_shadow { shadow_shift } else { 0 };
+                    let dy = if is_shadow { shadow_shift } else { 0 };
+                    let x0 = px(left) + dx;
+                    let y0 = px(top) + dy;
+                    let x1 = (px(left + glyph[0].len() as u32) + dx).min(width);
+                    let y1 = (px(top + GLYPH_H) + dy).min(height);
+                    for y in y0..y1 {
+                        let (v0, v1) = ((y - y0) as f32 / k, (y + 1 - y0) as f32 / k);
+                        for x in x0..x1 {
+                            let (u0, u1) = ((x - x0) as f32 / k, (x + 1 - x0) as f32 / k);
+                            let mut cover = 0.0f32;
+                            for gy in (v0 as usize)..glyph.len().min(v1.ceil() as usize) {
+                                let tall = v1.min(gy as f32 + 1.0) - v0.max(gy as f32);
+                                for gx in (u0 as usize)..glyph[gy].len().min(u1.ceil() as usize) {
+                                    if glyph[gy][gx] {
+                                        cover += tall * (u1.min(gx as f32 + 1.0) - u0.max(gx as f32));
+                                    }
+                                }
+                            }
+                            let cover = (cover / ((u1 - u0) * (v1 - v0))).clamp(0.0, 1.0);
+                            if cover > 0.0 {
+                                let at = (y * width + x) as usize;
+                                over(&mut buf[at], colour, cover * alpha_mul);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let pixels = buf
+        .into_iter()
+        .map(|[r, g, b, a]| {
+            [
+                (r.clamp(0.0, 1.0) * 255.0).round() as u8,
+                (g.clamp(0.0, 1.0) * 255.0).round() as u8,
+                (b.clamp(0.0, 1.0) * 255.0).round() as u8,
+                (a.clamp(0.0, 1.0) * 255.0).round() as u8,
+            ]
+        })
+        .collect();
+    RgbaPicture { width, height, pixels }
 }
 
 /// Draws `panel` as `look` has it. An edge is its place before scaling
@@ -572,7 +708,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
                 y += rh;
                 continue;
             }
-            Band::Plain | Band::Head => {}
+            Band::Plain | Band::Head | Band::HudBar => {}
         }
         // Glyphs sit in the middle of their row. In a head row the first
         // span's are twice the size and the others stand on its baseline (a
@@ -747,12 +883,16 @@ use copy::{CornerOutput, Prepared, prepare_corner};
 
 /// The copy of the drawn panel into the back buffer (D3D12).
 mod copy {
-    use std::sync::Mutex;
+    use std::sync::{Arc, Mutex};
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     use windows::Win32::Graphics::Direct3D12::*;
     use windows::Win32::Graphics::Dxgi::Common::*;
 
-    use super::{Look, PLACES, Panel, Picture, Place, SLOTS, Texel, encode, perf, picture, raster, scale, size};
+    use super::{
+        Look, PLACES, Panel, Picture, Place, RgbaPicture, SLOTS, Texel, encode, perf, picture, raster,
+        raster_hud_bar, scale, size,
+    };
 
     /// A place's drawn panel: an upload buffer laid out as a texture of the
     /// back buffer's format, for one output, and the number of the panel in
@@ -767,9 +907,27 @@ mod copy {
     pub(super) type CornerOutput = (u32, u32, DXGI_FORMAT);
 
     #[derive(Clone)]
-    pub(super) struct Prepared {
-        buffer: ID3D12Resource,
+    struct HudBarPrepared {
+        upload: ID3D12Resource,
+        texture: ID3D12Resource,
         footprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT,
+        width: u32,
+        height: u32,
+        uploaded: Arc<AtomicBool>,
+    }
+
+    #[derive(Clone)]
+    enum PreparedKind {
+        Opaque {
+            buffer: ID3D12Resource,
+            footprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT,
+        },
+        HudBar(HudBarPrepared),
+    }
+
+    #[derive(Clone)]
+    pub(super) struct Prepared {
+        kind: PreparedKind,
         inset: u32,
     }
 
@@ -829,11 +987,93 @@ mod copy {
         };
         // SAFETY: the new mapped buffer holds pitch bytes for each row.
         unsafe { encode(picture, texel, data, pitch as usize) };
-        Some(Prepared { buffer, footprint, inset })
+        Some(Prepared {
+            kind: PreparedKind::Opaque { buffer, footprint },
+            inset,
+        })
+    }
+
+    fn prepare_hud_bar(
+        host: &crate::host::Host,
+        rgba: &RgbaPicture,
+        inset: u32,
+    ) -> Option<Prepared> {
+        let pitch = (u64::from(rgba.width) * 4)
+            .next_multiple_of(u64::from(D3D12_TEXTURE_DATA_PITCH_ALIGNMENT));
+        let (upload, data) = host.upload_buffer(crate::hostmem::Pool::Upload, pitch * u64::from(rgba.height))?;
+        let footprint = D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
+            Offset: 0,
+            Footprint: D3D12_SUBRESOURCE_FOOTPRINT {
+                Format: DXGI_FORMAT_R8G8B8A8_UNORM,
+                Width: rgba.width,
+                Height: rgba.height,
+                Depth: 1,
+                RowPitch: pitch as u32,
+            },
+        };
+        // SAFETY: `data` has `pitch * rgba.height` writable bytes.
+        unsafe {
+            for y in 0..rgba.height as usize {
+                let src = &rgba.pixels[y * rgba.width as usize..(y + 1) * rgba.width as usize];
+                let dst = data.add(y * pitch as usize);
+                std::ptr::copy_nonoverlapping(src.as_ptr().cast::<u8>(), dst, src.len() * 4);
+            }
+        }
+        let heap = D3D12_HEAP_PROPERTIES {
+            Type: D3D12_HEAP_TYPE_DEFAULT,
+            ..Default::default()
+        };
+        let desc = D3D12_RESOURCE_DESC {
+            Dimension: D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+            Width: u64::from(rgba.width),
+            Height: rgba.height,
+            DepthOrArraySize: 1,
+            MipLevels: 1,
+            Format: DXGI_FORMAT_R8G8B8A8_UNORM,
+            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+            Layout: D3D12_TEXTURE_LAYOUT_UNKNOWN,
+            Flags: D3D12_RESOURCE_FLAG_NONE,
+            ..Default::default()
+        };
+        let mut texture: Option<ID3D12Resource> = None;
+        // SAFETY: valid D3D12 device and resource description.
+        unsafe {
+            host.device
+                .CreateCommittedResource(
+                    &heap,
+                    D3D12_HEAP_FLAG_NONE,
+                    &desc,
+                    D3D12_RESOURCE_STATE_COPY_DEST,
+                    None,
+                    &mut texture,
+                )
+                .ok()?;
+        }
+        let texture = texture?;
+        Some(Prepared {
+            kind: PreparedKind::HudBar(HudBarPrepared {
+                upload,
+                texture,
+                footprint,
+                width: rgba.width,
+                height: rgba.height,
+                uploaded: Arc::new(AtomicBool::new(false)),
+            }),
+            inset,
+        })
     }
 
     pub(super) fn prepare_corner(panel: &Panel, (width, height, format): CornerOutput) -> Option<Prepared> {
         let host = crate::host::host()?;
+        if panel.is_hud_bar() {
+            let s = corner_scale(height);
+            let rgba = raster_hud_bar(panel, s);
+            let inset = (4.0 * s).round().max(3.0) as u32;
+            if rgba.width + 8 > width || rgba.height + inset > height {
+                return None;
+            }
+            return prepare_hud_bar(host, &rgba, inset);
+        }
         let look = corner_look(panel, width, height)?;
         let picture = raster(panel, look);
         prepare(host, &picture, format, texel(format)?, look.px(CORNER_INSET))
@@ -841,8 +1081,8 @@ mod copy {
 
     /// Records into `list` the copies of the panels shown into `back` (in
     /// the copy-destination state, `width` x `height` of `format`), drawing
-    /// a panel first if it changed. Returns the buffers copied from, which
-    /// the caller keeps until the list has run; `None` if nothing was
+    /// a panel first if it changed. Returns the buffers/textures referenced,
+    /// which the caller keeps until the list has run; `None` if nothing was
     /// recorded.
     pub(crate) fn record(
         host: &crate::host::Host,
@@ -853,12 +1093,13 @@ mod copy {
         height: u32,
     ) -> Option<Vec<ID3D12Resource>> {
         let texel = texel(format)?;
-        let buffers: Vec<ID3D12Resource> = PLACES
-            .iter()
-            .filter(|&&place| SLOTS[place as usize].shown.load(std::sync::atomic::Ordering::Acquire))
-            .filter_map(|&place| record_one(host, list, back, format, texel, width, height, place))
-            .collect();
-        (!buffers.is_empty()).then_some(buffers)
+        let mut resources: Vec<ID3D12Resource> = Vec::new();
+        for &place in &PLACES {
+            if SLOTS[place as usize].shown.load(Ordering::Acquire) {
+                record_one(host, list, back, format, texel, width, height, place, &mut resources);
+            }
+        }
+        (!resources.is_empty()).then_some(resources)
     }
 
     /// [`record`] for the panel at `place`.
@@ -872,10 +1113,13 @@ mod copy {
         width: u32,
         height: u32,
         place: Place,
-    ) -> Option<ID3D12Resource> {
+        keep: &mut Vec<ID3D12Resource>,
+    ) {
         if place == Place::Corner && perf::off_present() {
-            let ready = perf::drawn((width, height, format))?;
-            return record_prepared(list, back, width, height, place, &ready);
+            if let Some(ready) = perf::drawn((width, height, format)) {
+                record_prepared(host, list, back, format, width, height, place, &ready, keep);
+            }
+            return;
         }
         let mut drawn = DRAWN[place as usize].lock().unwrap_or_else(|e| e.into_inner());
         let output = (width, height, format.0);
@@ -883,6 +1127,24 @@ mod copy {
             *drawn = None;
         }
         let d = drawn.get_or_insert_with(|| Drawn { output, panel: None, number: 0 });
+        if place == Place::Corner {
+            let hud = {
+                let slot = SLOTS[place as usize].panel.lock().unwrap_or_else(|e| e.into_inner());
+                slot.as_ref().and_then(|(num, p)| {
+                    if *num != d.number && p.is_hud_bar() {
+                        Some((*num, p.clone()))
+                    } else {
+                        None
+                    }
+                })
+            };
+            if let Some((num, panel)) = hud {
+                if let Some(prep) = prepare_corner(&panel, (width, height, format)) {
+                    d.panel = Some(prep);
+                    d.number = num;
+                }
+            }
+        }
         let look_of = |panel: &Panel| match place {
             Place::Middle => {
                 let s = scale(panel, width, height);
@@ -892,48 +1154,120 @@ mod copy {
         };
         if let Some((number, picture, look)) = picture(place, d.number, look_of) {
             let inset = if place == Place::Middle { 0 } else { look.px(CORNER_INSET) };
-            d.panel = Some(prepare(host, &picture, format, texel, inset)?);
-            d.number = number;
+            if let Some(prep) = prepare(host, &picture, format, texel, inset) {
+                d.panel = Some(prep);
+                d.number = number;
+            }
         }
-        record_prepared(list, back, width, height, place, d.panel.as_ref()?)
+        if let Some(panel) = d.panel.as_ref() {
+            record_prepared(host, list, back, format, width, height, place, panel, keep);
+        }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn record_prepared(
+        host: &crate::host::Host,
         list: &ID3D12GraphicsCommandList,
         back: &ID3D12Resource,
+        format: DXGI_FORMAT,
         width: u32,
         height: u32,
         place: Place,
         panel: &Prepared,
-    ) -> Option<ID3D12Resource> {
-        let Prepared { buffer, footprint, inset } = panel;
-        let inset = *inset;
-        let f = footprint.Footprint;
-        if f.Width + inset > width || f.Height + inset > height {
-            return None;
+        keep: &mut Vec<ID3D12Resource>,
+    ) {
+        let inset = panel.inset;
+        match &panel.kind {
+            PreparedKind::Opaque { buffer, footprint } => {
+                let f = footprint.Footprint;
+                if f.Width + inset > width || f.Height + inset > height {
+                    return;
+                }
+                let (x, y) = match place {
+                    Place::Middle => ((width - f.Width) / 2, (height - f.Height) / 2),
+                    Place::Corner => (inset, inset),
+                    Place::Top => ((width - f.Width) / 2, inset),
+                };
+                let from = D3D12_TEXTURE_COPY_LOCATION {
+                    // SAFETY: a borrowed pointer the location never releases.
+                    pResource: unsafe { std::mem::transmute_copy(buffer) },
+                    Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+                    Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { PlacedFootprint: *footprint },
+                };
+                let to = D3D12_TEXTURE_COPY_LOCATION {
+                    // SAFETY: as above.
+                    pResource: unsafe { std::mem::transmute_copy(back) },
+                    Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+                    Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
+                };
+                // SAFETY: an open list; the back buffer is a copy destination and
+                // holds the footprint at (x, y); the caller keeps the buffer until
+                // the list has run.
+                unsafe { list.CopyTextureRegion(&to, x, y, 0, &from, None) };
+                keep.push(buffer.clone());
+            }
+            PreparedKind::HudBar(hud) => {
+                // Avoid overlapping the temporary pipeline progress banner at top-center.
+                if SLOTS[Place::Top as usize].shown.load(Ordering::Acquire) {
+                    return;
+                }
+                if hud.width > width || hud.height + inset > height {
+                    return;
+                }
+                if hud.uploaded.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_ok() {
+                    let from = D3D12_TEXTURE_COPY_LOCATION {
+                        // SAFETY: borrowed pointer kept alive in `keep`.
+                        pResource: unsafe { std::mem::transmute_copy(&hud.upload) },
+                        Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+                        Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { PlacedFootprint: hud.footprint },
+                    };
+                    let to = D3D12_TEXTURE_COPY_LOCATION {
+                        // SAFETY: as above.
+                        pResource: unsafe { std::mem::transmute_copy(&hud.texture) },
+                        Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+                        Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
+                    };
+                    // SAFETY: `hud.texture` starts in COPY_DEST and transitions to PSR once.
+                    unsafe {
+                        list.CopyTextureRegion(&to, 0, 0, 0, &from, None);
+                        list.ResourceBarrier(&[crate::host::transition(
+                            &hud.texture,
+                            D3D12_RESOURCE_STATE_COPY_DEST,
+                            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                        )]);
+                    }
+                    keep.push(hud.upload.clone());
+                }
+                let x = (width - hud.width) / 2;
+                let y = inset;
+                // SAFETY: `back` enters in COPY_DEST and is restored to COPY_DEST after alpha-blending.
+                unsafe {
+                    list.ResourceBarrier(&[crate::host::transition(
+                        back,
+                        D3D12_RESOURCE_STATE_COPY_DEST,
+                        D3D12_RESOURCE_STATE_RENDER_TARGET,
+                    )]);
+                }
+                crate::planes::record_rect(
+                    host,
+                    list,
+                    back,
+                    [x, y, hud.width, hud.height],
+                    format,
+                    &hud.texture,
+                    DXGI_FORMAT_R8G8B8A8_UNORM,
+                    true,
+                );
+                unsafe {
+                    list.ResourceBarrier(&[crate::host::transition(
+                        back,
+                        D3D12_RESOURCE_STATE_RENDER_TARGET,
+                        D3D12_RESOURCE_STATE_COPY_DEST,
+                    )]);
+                }
+                keep.push(hud.texture.clone());
+            }
         }
-        let (x, y) = match place {
-            Place::Middle => ((width - f.Width) / 2, (height - f.Height) / 2),
-            Place::Corner => (inset, inset),
-            Place::Top => ((width - f.Width) / 2, inset),
-        };
-        let from = D3D12_TEXTURE_COPY_LOCATION {
-            // SAFETY: a borrowed pointer the location never releases.
-            pResource: unsafe { std::mem::transmute_copy(buffer) },
-            Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
-            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { PlacedFootprint: *footprint },
-        };
-        let to = D3D12_TEXTURE_COPY_LOCATION {
-            // SAFETY: as above.
-            pResource: unsafe { std::mem::transmute_copy(back) },
-            Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
-            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
-        };
-        // SAFETY: an open list; the back buffer is a copy destination and
-        // holds the footprint at (x, y); the caller keeps the buffer until
-        // the list has run.
-        unsafe { list.CopyTextureRegion(&to, x, y, 0, &from, None) };
-        Some(buffer.clone())
     }
 }
 

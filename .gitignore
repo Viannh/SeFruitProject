@@ -21,11 +21,11 @@ results.md
 data/7952987A/*
 !data/7952987A/settings.ini
 
-# Private / optional third-party mods
+# Private mods (never committed)
 mods/sub_id/
 mods/sub_id.dll
-dxgi.dll
-menyooStuff/
+menyooStuff/Screenshots/*
+menyooStuff/*.log
 
 # Build artifacts
 src-engine/target/

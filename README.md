@@ -88,7 +88,8 @@ All charts and metrics below were captured directly from real gameplay logs on a
   - Automatically cleans background VRAM-heavy apps (browsers, emulators, overlays) before launch and logs per-second GPU telemetry (`runs/*.csv`, `results.md`).
 - **⚡ Custom Engine Build ([`SeFruitProject.exe`](SeFruitProject.exe) — `x86-64-v3` + PGO + Fat LTO):**
   - Compiled with **Profile-Guided Optimization (PGO)** recorded from heavy live 3D gameplay (up to `10,140 draws/frame`) + **Fat LTO** + portable `x86-64-v3` instructions (runs on all modern AVX2 Intel 4th-gen+ & AMD Ryzen Zen 1–5 CPUs).
-  - Enables `LARP_COALESCE_SENDS=1`, `LARP_ASYNC_COMPUTE=1`, and `LARP_LAZY_PIPELINES=1` (~9.1 s warm boot).
+  - Enables `LARP_COALESCE_SENDS=1`, `LARP_ASYNC_COMPUTE=1`, and smart `LARP_LAZY_PIPELINES=1` with **eager compute-pipeline preloading** (fast ~11 s warm boot with zero 150–445 ms mid-game compute stalls).
+  - **Clean Top-Center Transparent Glass FPS HUD (`F9`):** Compact single-line translucent pill (`FPS (FG) | ms | 1% low`) centered at the top edge; press `F9` to toggle Full Corner Diagnostics or Off.
 - **🛡️ 2 Original Native C Mods (with Full Source Code):**
   - **[`mods/vram_guard.dll`](mods/vram_guard/src/vram_guard.c)** — Standalone D3D12 WDDM residency & reservation guard (`RESIDENCY_PRIORITY_MAXIMUM` on RT/DS heaps + `SetVideoMemoryReservation`) engineered to stop the 3 FPS WDDM collapse on 6 GB GPUs.
   - **[`mods/perf_opt.dll`](mods/perf_opt/src/perf_opt.c)** — Standalone dynamic ped/vehicle population optimizer, LOD scaler, and **Safe Map Waypoint Teleport (`F6`)**.
@@ -98,7 +99,7 @@ All charts and metrics below were captured directly from real gameplay logs on a
 - **🧩 Ported Zero-Cache-Rebuild Patches from LarpCity Neo:**
   - `LARP_OPT_RECORD_PRIORITY=1` — elevates command-list recording threads to `THREAD_PRIORITY_HIGHEST` (major win on ≤ 8-core CPUs).
   - `LARP_NEO_RT_COUNTS_ON_CARD=1` — moves the ray-tracing counts UAV from system RAM to device-local GPU VRAM.
-  - `LARP_NEO_CARD_RESERVE=1` & `LARP_NEO_CARD_TRIM=1` — locks a `2,741 MB` WDDM VRAM reservation and trims kept mips when over target.
+  - `LARP_NEO_CARD_RESERVE=1` — locks a `2,741 MB` WDDM VRAM reservation so Windows never steals game VRAM (`LARP_NEO_CARD_TRIM=0` by default to prevent mid-game mip eviction micro-stutters).
   - `LARP_ASYNC_PIPELINES=1` — prevents multi-second stalls when new graphics pipelines appear mid-gameplay.
 
 ---
@@ -125,7 +126,7 @@ D:\SeFruitProject\              <-- Extract SeFruitProject ANYWHERE (keep it in 
 
 ### Installation & Launch
 1. **Download the ready-to-play package:**
-   - Go to **[Latest Releases](https://github.com/Viannh/SeFruitProject/releases/latest)**, download **`SeFruitProject-v1.0.1-win64.zip`**, and extract it into its own folder anywhere (e.g. `D:\SeFruitProject`).
+   - Go to **[Latest Releases](https://github.com/Viannh/SeFruitProject/releases/latest)**, download **`SeFruitProject-v1.0.2-win64.zip`**, and extract it into its own folder anywhere (e.g. `D:\SeFruitProject`).
 2. *(Optional — Skip First-Run Shader Compilation)* If you already have a `cache\` folder from a compatible upstream `v0.4.14` / `v0.4.15` build on the same NVIDIA GPU & driver, **copy that `cache\` folder into `SeFruitProject\cache\`** for **0% shader rebuild (~9 s warm boot)**!
 3. **Double-click [`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd)**.
 4. On first launch:
@@ -143,6 +144,7 @@ D:\SeFruitProject\              <-- Extract SeFruitProject ANYWHERE (keep it in 
 
 | Key | Action |
 |---|---|
+| `F8` | Toggle **Menyoo DX12** trainer & Mission Launcher ([`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12)) *(close when playing for peak FPS)* |
 | `F9` | Cycle performance overlay (Off / Simple / Full) |
 | `F10` | Live graphics settings menu |
 | `F6` | Safe collision-ready teleport to Map Waypoint (`perf_opt.dll`) |
@@ -159,5 +161,6 @@ SeFruitProject builds on the work of the open-source community — see **[`CREDI
 - **[larpcity/larp](https://github.com/larpcity/larp)** — Core Xbox Series → Windows compatibility layer (`GPL-3.0-or-later`)
 - **[skuza-oss/vodka](https://github.com/skuza-oss/vodka)** — Upstream fork basis (City CPU Pack, DualSense adaptive triggers, DLSS INT8 integration, `mods/` loader)
 - **[larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo)** — Source of zero-cache-rebuild performance patches (`#3751`, `#2335`, `0002`, `#2673`)
+- **[joeplenty/menyoo-dx12](https://github.com/joeplenty/menyoo-dx12)** — Bundled Pure-Rust DirectX 12 trainer, Mission Launcher, & overlay (`F8`)
 - **[outcome/VI-Ultrawide](https://github.com/outcome/VI-Ultrawide)** & **[sdli1995/dlssg_for_sm86](https://github.com/sdli1995/dlssg_for_sm86)**
 - **Original SeFruitProject work (`Viannh/SeFruitProject`):** `vram_guard.dll`, `perf_opt.dll`, Neo patch integration + PGO `x86-64-v3` build, 6 GB VRAM Smart Trim preset, and plug-and-play telemetry launcher.

@@ -180,7 +180,7 @@ $env:LARP_DLSS_INT8_FG          = '0'
 $env:LARP_RESOLUTION            = '1664x936'
 $env:LARP_FRAME_RATE            = '30'
 $env:LARP_DISPLAY_MODE          = 'borderless'
-$env:LARP_PERF_OVERLAY          = '1'
+$env:LARP_PERF_OVERLAY          = 'simple'
 $env:LARP_DS_TRIGGERS           = '1'
 $env:LARP_DS_HAPTICS            = '0'
 $env:LARP_PROMPTS               = 'playstation'
@@ -208,7 +208,7 @@ if (-not $ForcePreload -and (Test-Path -LiteralPath $blobDir)) {
 
 if ($cacheWarm) {
     $env:LARP_LAZY_PIPELINES = '1'
-    $cacheStatus = 'WARM CACHE detected -> Fast Boot ON (LARP_LAZY_PIPELINES=1, ~9s to menu)'
+    $cacheStatus = 'WARM CACHE detected -> Fast Boot ON (LARP_LAZY_PIPELINES=1 + Compute Preload)'
 } else {
     $env:LARP_LAZY_PIPELINES = '0'
     $cacheStatus = 'COLD START -> Preloading shader/pipeline cache with progress bar (auto-switches to ~9s Fast Boot next run!)'
@@ -224,7 +224,7 @@ $env:LARP_ASYNC_COMPUTE         = '1'
 $env:LARP_OPT_RECORD_PRIORITY   = '1'
 $env:LARP_NEO_RT_COUNTS_ON_CARD = '1'
 $env:LARP_NEO_CARD_RESERVE      = '1'
-$env:LARP_NEO_CARD_TRIM         = '1'
+$env:LARP_NEO_CARD_TRIM         = '0'
 $env:LARP_ASYNC_PIPELINES       = '1'
 
 $engineArgs = @(
@@ -240,7 +240,7 @@ Write-Host "Executable   : $engineExe"
 Write-Host "Game         : $title (Series S mode)"
 Write-Host "Budgets      : stream_budget=3000 MB | card_budget=4500 MB"
 Write-Host "DLSS / FG    : DLSS Perf Preset M (INT8) + FSR 3.1.6 FG 2x (1664x936)"
-Write-Host "Mods         : perf_opt.dll (F6 TP + Dynamic Pop), vram_guard.dll (WDDM Guard)"
+Write-Host "Mods         : perf_opt.dll (F6 TP + Dynamic Pop), vram_guard.dll (WDDM Guard) + Menyoo DX12 (F8)"
 Write-Host "Cache Mode   : $cacheStatus" -ForegroundColor $(if ($cacheWarm) { 'Green' } else { 'Yellow' })
 
 if ($DryRun) {
@@ -280,7 +280,7 @@ if ($nvsmiCmd) {
     $nvsmiProc = Start-Process -FilePath $nvsmiCmd.Source -ArgumentList $nvsmiArgs -RedirectStandardOutput $gpuCsv -NoNewWindow -PassThru
 }
 
-Write-Host "`nLaunching SeFruitProject (F9=Overlay, F10=Menu, F6=Waypoint TP, Ctrl+F11=VRAM Guard)..." -ForegroundColor Green
+Write-Host "`nLaunching SeFruitProject (F8=Menyoo, F9=Overlay, F10=Menu, F6=Waypoint TP, Ctrl+F11=VRAM Guard)..." -ForegroundColor Green
 Write-Host "Telemetry CSV : $gpuCsv"
 Write-Host "Live Log      : $playLog"
 

@@ -32,6 +32,8 @@ SeFruitProject builds on top of the incredible work of the open-source compatibi
   - `LARP_NEO_CARD_RESERVE` & `LARP_NEO_CARD_TRIM` (WDDM `SetVideoMemoryReservation` + over-target mip trimming — Neo patch `0002`)
   - `LARP_ASYNC_PIPELINES` (asynchronous non-lasting graphics pipeline creation in gameplay — upstream PR `#2673`)
   - Source: https://github.com/larpcity/larpcity-neo
+- **Menyoo DX12 (`joeplenty/menyoo-dx12`)** — Pure-Rust DirectX 12/DXGI drop-in overlay (`dxgi.dll` v3.1.8 + `menyooStuff/`), trainer, Mission Launcher (145 missions + Skip Checkpoint), Object Spooner, and vehicle/world utilities (`F8` toggle). *(Note: close the Menyoo `F8` overlay while playing for peak FPS.)*
+  - Source: https://github.com/joeplenty/menyoo-dx12
 - **VI-Ultrawide (`outcome/VI-Ultrawide`)** — Built-in ultrawide support.
   - Source: https://github.com/outcome/VI-Ultrawide
 - **DLSS INT8 Accelerator (`sdli1995/dlssg_for_sm86`)** — INT8 Preset M acceleration for Ampere (`sm86`, RTX 30xx) GPUs (downloaded automatically on first run via `scripts/get-runtimes.ps1`).
