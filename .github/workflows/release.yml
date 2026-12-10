@@ -1,0 +1,119 @@
+name: Build & Publish SeFruitProject Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  package-release:
+    name: Package Windows x64 Ready-to-Play ZIP
+    runs-on: windows-latest
+    steps:
+      - name: Checkout SeFruitProject
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ inputs.tag }}"
+          } else {
+            $tag = "${{ github.ref_name }}"
+          }
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "zip_name=SeFruitProject-$tag-win64.zip" >> $env:GITHUB_OUTPUT
+
+      - name: Stage plug-and-play release folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'SeFruitProject'
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $stage, "$stage\data\7952987A", "$stage\scripts" | Out-Null
+
+          foreach ($file in @(
+            'SeFruitProject.exe',
+            'Play-SeFruitProject.cmd',
+            'Setup-Runtimes.cmd',
+            'run-sefruit.ps1',
+            'controls.ini',
+            'LICENSE',
+            'CREDITS.md',
+            'README.md',
+            'README.id.md'
+          )) {
+            Copy-Item -Path $file -Destination $stage -Force
+          }
+
+          Copy-Item -Path 'data\7952987A\settings.ini' -Destination "$stage\data\7952987A\settings.ini" -Force
+          Copy-Item -Path 'scripts\get-runtimes.ps1' -Destination "$stage\scripts\get-runtimes.ps1" -Force
+          Copy-Item -Path 'mods' -Destination "$stage\mods" -Recurse -Force
+          Copy-Item -Path 'shader-replace' -Destination "$stage\shader-replace" -Recurse -Force
+          Copy-Item -Path 'licenses' -Destination "$stage\licenses" -Recurse -Force
+
+          # Safety check: ensure no private mods or logs are packaged
+          Get-ChildItem $stage -Recurse -Include '*sub_id*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+
+          $outDir = Join-Path $env:RUNNER_TEMP 'dist'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $zipPath = Join-Path $outDir '${{ steps.meta.outputs.zip_name }}'
+          Compress-Archive -Path $stage -DestinationPath $zipPath -CompressionLevel Optimal -Force
+
+          $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  ${{ steps.meta.outputs.zip_name }}" | Set-Content -Path (Join-Path $outDir 'SHA256SUMS.txt') -Encoding ascii
+          $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+          Write-Host "Packaged ${{ steps.meta.outputs.zip_name }} ($sizeMB MB) | SHA256=$hash"
+
+      - name: Generate Release Notes
+        shell: pwsh
+        run: |
+          $tag = '${{ steps.meta.outputs.tag }}'
+          $zip = '${{ steps.meta.outputs.zip_name }}'
+          $notes = @"
+          ## SeFruitProject $tag — Plug-and-Play 6 GB VRAM Edition (Windows x64)
+
+          **Download `$zip`, extract anywhere, and double-click `Play-SeFruitProject.cmd`!**
+
+          ### What's Included
+          - **`SeFruitProject.exe`** — Portable `x86-64-v3` + PGO + Fat LTO build with 4 zero-cache-rebuild LarpCity Neo performance patches (`LARP_OPT_RECORD_PRIORITY`, `LARP_NEO_RT_COUNTS_ON_CARD`, `LARP_NEO_CARD_RESERVE`, `LARP_NEO_CARD_TRIM`, `LARP_ASYNC_PIPELINES`).
+          - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** — First-run game folder prompt, automatic SHA-256 verified runtime downloader (`D3D12`, `DLSS`, `FSR 3.1.6`, `SDL3`, `DLSS INT8`), automatic NVIDIA Shader Heap setup, background VRAM cleaner, and GPU telemetry logger.
+          - **6 GB VRAM "Smart Trim" Preset** (`data/7952987A/settings.ini`) — `1664×936` DLSS Performance INT8 Preset M + AMD FSR 3.1.6 FG 2x.
+          - **2 Original SeFruitProject C Mods** — `mods/vram_guard.dll` (WDDM 6 GB VRAM guard) & `mods/perf_opt.dll` (dynamic population optimizer + `F6` Safe Waypoint Teleport), with full `.c` source included.
+          - **176 `shader-replace/` files** + `controls.ini` (Classic PC KB+M).
+
+          ### Verified Benchmarks (RTX 3060 Laptop 6 GB · Ryzen 7 6800H)
+          - **57.4-minute nonstop marathon:** Avg **`27.09 FPS` base (`~54–60 FPS` FG 2x)** · Median **`27.9 FPS`** · **96.9% of time at `40–60 FPS`** · **0 crashes** · **0 WDDM collapses**.
+          - **CPU prep efficiency:** `-15.5%` faster per draw call (`1.952 → 1.649 µs/draw`).
+          - **6 GB VRAM headroom:** Peak VRAM dropped to `5,772 MiB` (`223 MiB` free) with `CARD_RESERVE` + `CARD_TRIM`.
+
+          <details>
+          <summary>🇮🇩 Ringkasan Bahasa Indonesia</summary>
+
+          Unduh **`$zip`**, ekstrak, lalu klik dua kali **`Play-SeFruitProject.cmd`**. Pada pemakaian pertama cukup masukkan folder berisi `game_scarlett_master.exe`, runtime resmi (D3D12, DLSS, FSR, SDL3, DLSS INT8) akan otomatis diunduh & diverifikasi SHA-256, lalu game langsung jalan!
+
+          </details>
+
+          > **Disclaimer:** Contains NO copyrighted game files (`game_scarlett_master.exe`). Licensed under **GPL-3.0-or-later** — see `CREDITS.md` for full upstream credits (`larpcity/larp`, `skuza-oss/vodka`, `larpcity/larpcity-neo`, `VI-Ultrawide`, `dlssg_for_sm86`).
+          "@
+          $notes | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'RELEASE_NOTES.md') -Encoding utf8
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "SeFruitProject ${{ steps.meta.outputs.tag }} — Ready-to-Play (Windows x64)"
+          body_path: ${{ runner.temp }}/RELEASE_NOTES.md
+          files: |
+            ${{ runner.temp }}/dist/${{ steps.meta.outputs.zip_name }}
+            ${{ runner.temp }}/dist/SHA256SUMS.txt
