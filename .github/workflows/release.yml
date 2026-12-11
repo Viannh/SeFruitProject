@@ -155,25 +155,19 @@ jobs:
           **Download `$zip`, extract anywhere, and double-click `SeFruitLauncher.exe` (or `Play-SeFruitProject.cmd`)!**  
           *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `x86-64-v3 + Fat LTO + codegen-units=1`, GUI Launcher: Tauri v2.)*
 
-          ### What's New in $tag — Visual GUI Launcher (`SeFruitLauncher.exe`) + `VODKA v0.5.2` Base
-          > **Drop-in upgrade from `v1.1.0+`:** Zero shader-translator cache invalidation! All compiled `v0.5.x` shaders stay intact.
+          ### What's New in $tag — `VODKA v0.5.4` Engine + `SeFruitLauncher.exe` (Tauri v2)
+          > **Partial pipeline rebuild (~7%) on first launch from `v1.1.x`/`v1.2.0`:** The mirror makeup shader fix (`v0.5.3`) quickly re-compiles ~6,000 affected pipelines while keeping ~93% of your existing `v0.5.x` cache intact!
 
-          - **NEW: `SeFruitLauncher.exe` (Tauri v2 Native GUI Launcher):**
+          - **Upgraded Engine to `VODKA v0.5.4` (`901ec6c`, includes all `v0.5.3` + `v0.5.4` fixes):**
+            - **Fixed XeSS FG + NVIDIA Reflex contention (`#224`):** Automatically pauses raw NVAPI Reflex while Intel XeSS Frame Generation runs its own XeLL pacer.
+            - **Fixed 6–8 GB VRAM FPS drop after 15–20 min (`#210`):** Restores `D3D12_RESIDENCY_PRIORITY_HIGH` on alias-pool heaps for `<10 GiB` GPUs (`LARP_RESIDENCY_ALIAS_POOL`, default ON).
+            - **Smoother mouse & motion vectors (`#117`):** Dedicated raw-input mouse thread (`vodka-raw-mouse`) + removed 330 deg/s camera turn clamp so DLSS/XeSS FG motion vectors stay clean on fast flicks.
+            - **Visual fixes (`#199`, `#215`):** Fixed mirror makeup turning faces dark/glossy + eliminated blue/red/purple haloing around water and edges.
+            - **GPU crash & stability fixes (`#206`, `#165`, `#220`, `#158`, `#239`):** Fixed async-compute illegal barriers causing `DXGI_ERROR_DEVICE_REMOVED`, 11 upstream `larp`/Clancy `v1.7.1` stability fixes, 32 GB compile RAM guard, DLSS-G 8 GB `eWarnOutOfVRAM` hotfix, live F10 FPS cap fix (`#219`), and DirectStorage priority fix (`#185`).
+          - **Includes `SeFruitLauncher.exe` (Tauri v2 Native GUI Launcher):**
             - **Hardware Detection** (CPU, GPU, VRAM, RAM, OS) + **Smart Preset Recommendation** (`LOW VRAM`, `BALANCED`, `HIGH QUALITY`).
             - **Display & Advanced Graphics Controls** — Resolution (`720p` / `936p` / `1080p`), Upscaler (`DLSS INT8 M` / `FSR` / `XeSS` / `Off`), Quality, Frame Generation (`Off` / `2x XeSS`), FPS Limit (`30` / `40` / `60`), Display Mode (`Borderless` / `Windowed`).
-            - **Backup & Restore** — 1-click backup/restore of saves, profile storage, `settings.ini`, and launcher config (with automatic `pre-restore` safety backup).
-            - **Game Folder Picker** — graphical folder chooser for `game_scarlett_master.exe` (replaces manual `game-path.txt` editing).
-            - **Preserves full `run-sefruit.ps1` engine pipeline** (auto runtime download, smart cache detection, VRAM cleanup, telemetry).
-
-          - **Rebased onto `VODKA v0.5.2` (`9ce1d88`):**
-            - **Fixed background/Alt-Tab `nvwgf2umx.dll` crash (`0xC0000005`)** via COM `AddRef` pinning on deferred command lists (`thin.rs`).
-            - **Fixed cars vanishing when shot/crashed & RT copy refusals (`#158`, `#164`)** — preserves RT `compactable` flag across in-place updates.
-            - **Tight-budget VRAM headroom & Ray Reconstruction descriptor ring (`PR #150`)** — stops per-frame `CreateDescriptorHeap` churn on 6–8 GB GPUs.
-            - **Bounded blob writer queue (`PR #153`, `#149`)** — prevents 32 GB RAM exhaustion during shader compilation.
-            - **Explicit VSync toggle (`LARP_VSYNC=1`) + DLSS Frame Gen pacing fix** (`2-buffer` swap chain, `COPY_SLOTS = 12`).
-            - **Dynamic Weather Fix (Experimental, opt-in `LARP_WEATHER_FIX=1`)** ported from `sov87/larp-weather-fix`.
-            - **Restored `precise` qualifiers on particle shader `2561af9577c47289`** + automatic foreign `shader-replace` fallback safety.
-          - **Includes `VODKA v0.5.1` Audio & Frame-Pacing Hotfix + `v0.5.0` +27% City CPU Speedup (Waves 1–8) + Intel XeSS 3.0.2 FG 2x.**
+            - **Backup & Restore** + **Graphical Game Folder Picker** (`game-path.txt`).
           - **936p Medium Preset + Full Draw Distance (`LOD 1.00`, `perf_opt.ini` `0.68–1.00`):** Verified `31.69 FPS` avg native (`62.6–65.1 FPS` XeSS FG 2x), `1.449 µs/draw`, `0.45 ms` GPU wait, `0` stalls.
           - **Clean Top-Center Transparent Glass FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar + Menyoo DX12 (`F8`).**
 
@@ -183,7 +177,7 @@ jobs:
           - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** — First-run game folder prompt, automatic SHA-256 verified runtime downloader (`D3D12`, `DLSS`, `FSR 3.1.6`, `Intel XeSS 3.0.2`, `SDL3`, `DLSS INT8`), NVIDIA Shader Heap setup, background VRAM cleaner, and GPU telemetry logger.
           - **936p Medium Balanced 6 GB Preset** (`data/7952987A/settings.ini`) + **2 Original SeFruitProject C Mods** (`mods/vram_guard.dll`, `mods/perf_opt.dll` v3 with full `.c` source).
           - **Menyoo DX12 (`F8`)** (`dxgi.dll` + `menyooStuff/`) by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12).
-          - **Clean `v0.5.2` `shader-replace/` (176 files)** + `controls.ini` (Classic PC KB+M).
+          - **Clean `v0.5.4` `shader-replace/` (176 files)** + `controls.ini` (Classic PC KB+M).
 
           <details>
           <summary>🇮🇩 Ringkasan Bahasa Indonesia</summary>
