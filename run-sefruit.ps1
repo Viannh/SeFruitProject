@@ -109,7 +109,7 @@ function Close-BackgroundInterference {
         'NVDisplay.Container', 'System', 'Registry', 'smss', 'csrss', 'wininit', 'services', 'lsass', 'svchost'
     )
     $allowClose = @(
-        'chrome', 'msedge', 'firefox', 'brave', 'opera', 'vivaldi',
+        'msedge', 'firefox', 'brave', 'opera', 'vivaldi',
         'MuMuNxMain', 'MuMuVMMHeadless', 'MuMuPlayer', 'CefViewWing', 'LDPlayer', 'dnmultiplayerex',
         'steam', 'steamwebhelper', 'EpicGamesLauncher', 'Battle.net', 'EADesktop',
         'Overwolf', 'DS4Windows', 'Discord', 'Spotify',

@@ -155,16 +155,18 @@ jobs:
           **Download `$zip`, extract anywhere, and double-click `SeFruitLauncher.exe` (or `Play-SeFruitProject.cmd`)!**  
           *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `x86-64-v3 + Fat LTO + codegen-units=1`, GUI Launcher: Tauri v2.)*
 
-          ### What's New in $tag — `VODKA v0.6.0` Engine (GPU Detiling, VRAM Compaction & Cutscene/City Frame-Pacing) + `SeFruitLauncher.exe`
-          > **0% Shader Translator Invalidation from `v1.2.2` (`v0.5.5`):** Keep your existing `cache\`! Only the refreshed warm manifest and updated volumetric lighting shader (`6697dff15287e544`) rebuild once on first launch.
+          ### What's New in $tag — `VODKA v0.6.2` Engine (Smoother Aiming, Nightclub Fix, Precise DLSS, Cold-Start Input Fix) + `SeFruitLauncher.exe`
+          > **0% Shader Translator Invalidation from `v1.2.2+` (`v0.5.5` / `v0.6.0`):** Keep your existing `cache\`! Only the startup warm manifest refreshes once for the new build.
 
-          - **Upgraded Engine to `VODKA v0.6.0` (`88d765f`):**
-            - **GPU Texture Detiling, Sparse Textures & VRAM Compaction (`detile_gpu.rs`, `texheap.rs`):** Offloads texture detiling to GPU (16 MiB scratch cap with CPU burst fallback), allocates larger texture blocks to cut heap churn during busy city transitions, and compacts memory under VRAM pressure.
-            - **Cutscene & Busy-City Pipeline Preloading (adapted from `recompdev/tequila`):** Prepares compute pipelines, previously drawn graphics, and shadow casters ahead of gameplay while checking free RAM/commit headroom, eliminating opening-cutscene stalls and reducing city pop-in.
-            - **Submit-Ahead, Direct Heapfeed & Reduced Barriers (`submitahead.rs`, `heapfeed/direct.rs`, `shadow/objdirect.rs`):** Releases unused DXIL shader data after warmup (`shed_dxil()`), removes redundant graphics barriers, and avoids initializing the GPU during CPU fence waits.
-            - **Visual & RT Fixes:** Fixed copy-queue/texture mapping races, shoreline color fringes (`#443`), invalid RT geometry, and updated volumetric lighting shader (`6697dff15287e544`).
-            - **NVIDIA Reflex 2 Frame Warp (`framewarp.rs`) + DLSS SR/RR fallback preparation + Hybrid CPU core scheduling.**
-            - **Includes all `v0.5.5` Warm Pipeline Manifest (`warm-manifest-v1.bin`) & `v0.5.0`–`v0.5.4` fixes.**
+          - **Upgraded Engine to `VODKA v0.6.2` (includes all `v0.6.1` + `v0.6.2` fixes):**
+            - **Smoother Aiming & Gunfights (`#680`):** Fixed repeatable ADS/zoom-in stutter (`73 ms -> 49 ms` slowest zoom-in frame) via major texture streaming & DirectStorage inflate-cache upgrades (`mips.rs`, `texevents.rs`, `dstorage/inflate_cache.rs`).
+            - **Nightclub Lighting Fix (`#663` / `#675`):** Eliminated bright white/pink blocks in nightclub smoke & fog from `v0.6.0`.
+            - **Precise DLSS Render Resolution & Series S DLAA:** DLSS now matches the exact selected resolution (1080p Quality = 720p, DLAA = 1080p; displayed in `F9` full overlay) + experimental Series S DLAA up to 1440p.
+            - **Better Controls & Stability:** Improved driving, controller, mouse input & van door minigame (`gameinput.rs`, `mnk.rs`, `mouselook.rs`), hot-reloadable KB+M bindings, `residency.rs` memory stability, and lower RAM use when saving pipelines.
+          - **SeFruitProject Fixes:**
+            - **Fixed cold-start `HOLD` input lock (`make.rs`):** Ensures `progress()` always spawns when `LARP_LAZY_PIPELINES=0`, preventing keyboard/controller lock at the Main Menu on cold starts.
+            - **`run-sefruit.ps1`:** No longer auto-closes Google Chrome on launch.
+          - **Includes all `v0.6.0` GPU Texture Detiling, VRAM Compaction (`-642 MiB` Peak VRAM verified), Cutscene/City Pipeline Preloading, `v0.5.5` Warm Pipeline Manifest, and `SeFruitLauncher.exe` (Tauri v2).**
           - **Includes `SeFruitLauncher.exe` (Tauri v2 Native GUI Launcher):**
             - **Hardware Detection** (CPU, GPU, VRAM, RAM, OS) + **Smart Preset Recommendation** (`LOW VRAM`, `BALANCED`, `HIGH QUALITY`).
             - **Display & Advanced Graphics Controls** — Resolution (`720p` / `936p` / `1080p`), Upscaler (`DLSS INT8 M` / `FSR` / `XeSS` / `Off`), Quality, Frame Generation (`Off` / `2x XeSS`), FPS Limit (`30` / `40` / `60`), Display Mode (`Borderless` / `Windowed`).
@@ -178,7 +180,7 @@ jobs:
           - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** — First-run game folder prompt, automatic SHA-256 verified runtime downloader (`D3D12`, `DLSS`, `FSR 3.1.6`, `Intel XeSS 3.0.2`, `SDL3`, `DLSS INT8`), NVIDIA Shader Heap setup, background VRAM cleaner, and GPU telemetry logger.
           - **936p Medium Balanced 6 GB Preset** (`data/7952987A/settings.ini`) + **2 Original SeFruitProject C Mods** (`mods/vram_guard.dll`, `mods/perf_opt.dll` v3 with full `.c` source).
           - **Menyoo DX12 (`F8`)** (`dxgi.dll` + `menyooStuff/`) by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12).
-          - **Clean `v0.6.0` `shader-replace/` (177 files)** + `controls.ini` (Classic PC KB+M).
+          - **Clean `v0.6.2` `shader-replace/`** + `controls.ini` (Classic PC KB+M).
 
           <details>
           <summary>🇮🇩 Ringkasan Bahasa Indonesia</summary>
