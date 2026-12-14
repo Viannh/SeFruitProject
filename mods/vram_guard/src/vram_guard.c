@@ -44,7 +44,9 @@ typedef struct VramGuardConfig {
     int enabled;
     int upgrade_high_to_maximum;
     int protect_rt_ds_heaps;
-    int reserve_vram_mb;
+    int reserve_vram_mb;       /* 0 = dynamic auto (recommended); >0 = manual MB override */
+    int reserve_budget_pct;    /* % of dedicated physical VRAM to reserve in dynamic mode (default 82; 85 aggressive) */
+    int pressure_backoff;      /* 1 = automatically reduce reservation under OS RAM or WDDM pressure */
     int log_interval_sec;
 } VramGuardConfig;
 
@@ -58,11 +60,19 @@ static HANDLE g_log_file = INVALID_HANDLE_VALUE;
 
 static CRITICAL_SECTION g_cfg_lock;
 static bool g_cfg_lock_init = false;
-static VramGuardConfig g_cfg = { 1, 1, 1, 4600, 60 };
+static VramGuardConfig g_cfg = { 1, 1, 1, 0, 82, 1, 60 };
 
 static volatile LONG g_shutting_down = 0;
 static volatile LONG g_device_hooked = 0;
 static HANDLE g_worker_thread = NULL;
+
+/* Dynamic adapter VRAM metadata & WDDM budget change notification */
+static UINT64 g_dedicated_vram_bytes = 0;
+static UINT64 g_last_wddm_budget = 0;
+static HANDLE g_budget_event = NULL;
+static DWORD g_budget_cookie = 0;
+static bool g_in_pressure_backoff = false;
+static ULONGLONG g_pressure_clear_since_ms = 0;
 
 /* EAT Hook state for d3d12.dll!D3D12CreateDevice */
 typedef HRESULT (WINAPI *pfn_D3D12CreateDevice)(
@@ -221,7 +231,13 @@ static void init_paths(void) {
 }
 
 static void load_ini(void) {
-    VramGuardConfig c = { 1, 1, 1, 4600, 60 };
+    VramGuardConfig c = { 1, 1, 1, 0, 82, 1, 60 };
+    /* Optional launcher hint for <= 6 GB GPUs */
+    char env_aggr[16] = {0};
+    if (GetEnvironmentVariableA("SEFRUIT_VRAM_GUARD_AGGRESSIVE", env_aggr, sizeof(env_aggr)) > 0 &&
+        (env_aggr[0] == '1' || env_aggr[0] == 'y' || env_aggr[0] == 'Y')) {
+        c.reserve_budget_pct = 85;
+    }
     HANDLE f = CreateFileA(
         g_ini_path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
         NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -252,7 +268,12 @@ static void load_ini(void) {
                                 if (_stricmp(k, "enabled") == 0) c.enabled = atoi(v) ? 1 : 0;
                                 else if (_stricmp(k, "upgrade_high_to_maximum") == 0) c.upgrade_high_to_maximum = atoi(v) ? 1 : 0;
                                 else if (_stricmp(k, "protect_rt_ds_heaps") == 0) c.protect_rt_ds_heaps = atoi(v) ? 1 : 0;
-                                else if (_stricmp(k, "reserve_vram_mb") == 0) c.reserve_vram_mb = clampi(atoi(v), 0, 32768);
+                                else if (_stricmp(k, "reserve_vram_mb") == 0) {
+                                    if (_stricmp(v, "auto") == 0) c.reserve_vram_mb = 0;
+                                    else c.reserve_vram_mb = clampi(atoi(v), 0, 32768);
+                                }
+                                else if (_stricmp(k, "reserve_budget_pct") == 0) c.reserve_budget_pct = clampi(atoi(v), 50, 92);
+                                else if (_stricmp(k, "pressure_backoff") == 0) c.pressure_backoff = atoi(v) ? 1 : 0;
                                 else if (_stricmp(k, "log_interval_sec") == 0) c.log_interval_sec = clampi(atoi(v), 0, 600);
                             }
                         }
@@ -491,9 +512,20 @@ static bool patch_vtable_slot(void **slot, void *new_fn, void **out_orig) {
     return true;
 }
 
+static bool system_memory_under_pressure(DWORD *out_ram_pct, UINT64 *out_avail_mb) {
+    MEMORYSTATUSEX ms;
+    ms.dwLength = sizeof(ms);
+    if (!GlobalMemoryStatusEx(&ms)) return false;
+    UINT64 avail_phys_mb = ms.ullAvailPhys / (1024ULL * 1024ULL);
+    UINT64 avail_page_mb = ms.ullAvailPageFile / (1024ULL * 1024ULL);
+    if (out_ram_pct) *out_ram_pct = ms.dwMemoryLoad;
+    if (out_avail_mb) *out_avail_mb = avail_phys_mb;
+    return (ms.dwMemoryLoad >= 92u) || (avail_phys_mb < 1536ULL) || (avail_page_mb < 1536ULL);
+}
+
 static void apply_vram_reservation(bool log_detail) {
     VramGuardConfig cfg = get_cfg();
-    if (!cfg.enabled || cfg.reserve_vram_mb <= 0) return;
+    if (!cfg.enabled) return;
 
     AcquireSRWLockShared(&g_adapter_lock);
     IDXGIAdapter3 *a3 = g_adapter3;
@@ -507,26 +539,89 @@ static void apply_vram_reservation(bool log_detail) {
     HRESULT hr_q = IDXGIAdapter3_QueryVideoMemoryInfo(
         a3, 0u, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &local_info);
     if (SUCCEEDED(hr_q)) {
-        UINT64 want = (UINT64)cfg.reserve_vram_mb * 1024ULL * 1024ULL;
-        UINT64 target = want;
+        ULONGLONG now_ms = GetTickCount64();
+        DWORD ram_pct = 0;
+        UINT64 avail_ram_mb = 0;
+        bool sys_press = cfg.pressure_backoff && system_memory_under_pressure(&ram_pct, &avail_ram_mb);
+        bool budget_drop = cfg.pressure_backoff && g_last_wddm_budget > 0 &&
+                           (local_info.Budget + (192ULL * 1024ULL * 1024ULL) < g_last_wddm_budget);
+        bool vram_crit = cfg.pressure_backoff && local_info.Budget > 0 &&
+                         (local_info.CurrentUsage * 100ULL >= local_info.Budget * 96ULL);
+        g_last_wddm_budget = local_info.Budget;
+
+        if (sys_press || budget_drop || vram_crit) {
+            if (!g_in_pressure_backoff) {
+                g_in_pressure_backoff = true;
+                log_detail = true;
+                mod_logf("Memory pressure detected (sys_ram=%lu%% avail=%lluMB vram=%llu/%lluMB budget_drop=%d): stepping down VRAM reservation",
+                         (unsigned long)ram_pct,
+                         (unsigned long long)avail_ram_mb,
+                         (unsigned long long)(local_info.CurrentUsage / (1024ULL * 1024ULL)),
+                         (unsigned long long)(local_info.Budget / (1024ULL * 1024ULL)),
+                         budget_drop ? 1 : 0);
+            }
+            g_pressure_clear_since_ms = 0;
+        } else if (g_in_pressure_backoff) {
+            bool vram_safe = (local_info.Budget == 0) ||
+                             (local_info.CurrentUsage * 100ULL <= local_info.Budget * 86ULL);
+            bool ram_safe = (ram_pct <= 85u);
+            if (vram_safe && ram_safe) {
+                if (g_pressure_clear_since_ms == 0) {
+                    g_pressure_clear_since_ms = now_ms;
+                } else if (now_ms - g_pressure_clear_since_ms >= 10000ULL) {
+                    g_in_pressure_backoff = false;
+                    g_pressure_clear_since_ms = 0;
+                    log_detail = true;
+                    mod_logf("Memory pressure cleared: restoring full dynamic VRAM reservation");
+                }
+            } else {
+                g_pressure_clear_since_ms = 0;
+            }
+        }
+
+        /* Compute target reservation:
+         * - reserve_vram_mb == 0 (auto): 80-85% of dedicated physical VRAM (capped to 92% of WDDM budget & AvailableForReservation)
+         * - reserve_vram_mb > 0: explicit MB target (still capped to AvailableForReservation)
+         */
+        UINT64 base_bytes = (g_dedicated_vram_bytes > 0) ? g_dedicated_vram_bytes : local_info.Budget;
+        UINT64 want = 0;
+        if (cfg.reserve_vram_mb > 0) {
+            want = (UINT64)cfg.reserve_vram_mb * 1024ULL * 1024ULL;
+        } else {
+            want = (base_bytes * (UINT64)cfg.reserve_budget_pct) / 100ULL;
+            if (local_info.Budget > 0) {
+                UINT64 budget_cap = (local_info.Budget * 92ULL) / 100ULL;
+                if (want > budget_cap) want = budget_cap;
+            }
+        }
+
+        /* Under memory pressure, step reservation down by 18% to give OS/DWM/streaming breathing room */
+        UINT64 target = g_in_pressure_backoff ? ((want * 82ULL) / 100ULL) : want;
         if (local_info.AvailableForReservation > 0 && target > local_info.AvailableForReservation) {
             target = local_info.AvailableForReservation;
         }
+        /* Align to 16 MiB granularity to avoid noisy micro-updates */
+        target &= ~((16ULL * 1024ULL * 1024ULL) - 1ULL);
+
         if (target > 0 && local_info.CurrentReservation != target) {
             HRESULT hr_r = IDXGIAdapter3_SetVideoMemoryReservation(
                 a3, 0u, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, target);
             if (log_detail) {
-                mod_logf("VRAM reservation: target=%llu MB (want=%d MB, avail=%llu MB, budget=%llu MB, used=%llu MB) -> hr=0x%08lX",
+                mod_logf("Dynamic VRAM reservation: target=%llu MB (phys=%llu MB, pct=%d%%, backoff=%d, avail=%llu MB, budget=%llu MB, used=%llu MB) -> hr=0x%08lX",
                          (unsigned long long)(target / (1024ULL * 1024ULL)),
-                         cfg.reserve_vram_mb,
+                         (unsigned long long)(g_dedicated_vram_bytes / (1024ULL * 1024ULL)),
+                         cfg.reserve_budget_pct,
+                         g_in_pressure_backoff ? 1 : 0,
                          (unsigned long long)(local_info.AvailableForReservation / (1024ULL * 1024ULL)),
                          (unsigned long long)(local_info.Budget / (1024ULL * 1024ULL)),
                          (unsigned long long)(local_info.CurrentUsage / (1024ULL * 1024ULL)),
                          (unsigned long)hr_r);
             }
         } else if (log_detail) {
-            mod_logf("VRAM reservation already set: cur=%llu MB (avail=%llu MB, budget=%llu MB, used=%llu MB)",
+            mod_logf("Dynamic VRAM reservation active: cur=%llu MB (phys=%llu MB, backoff=%d, avail=%llu MB, budget=%llu MB, used=%llu MB)",
                      (unsigned long long)(local_info.CurrentReservation / (1024ULL * 1024ULL)),
+                     (unsigned long long)(g_dedicated_vram_bytes / (1024ULL * 1024ULL)),
+                     g_in_pressure_backoff ? 1 : 0,
                      (unsigned long long)(local_info.AvailableForReservation / (1024ULL * 1024ULL)),
                      (unsigned long long)(local_info.Budget / (1024ULL * 1024ULL)),
                      (unsigned long long)(local_info.CurrentUsage / (1024ULL * 1024ULL)));
@@ -540,10 +635,31 @@ static void hook_d3d12_device(IUnknown *adapter_unk, IUnknown *dev_unk) {
     if (!dev_unk) return;
     if (InterlockedCompareExchange(&g_device_hooked, 1, 0) != 0) return;
 
-    /* Capture IDXGIAdapter3 if provided */
+    /* Capture IDXGIAdapter3, read physical VRAM & register WDDM budget change callback event */
     if (adapter_unk) {
         IDXGIAdapter3 *a3 = NULL;
         if (SUCCEEDED(IUnknown_QueryInterface(adapter_unk, &IID_IDXGIAdapter3, (void **)&a3)) && a3) {
+            DXGI_ADAPTER_DESC1 adesc;
+            memset(&adesc, 0, sizeof(adesc));
+            if (SUCCEEDED(IDXGIAdapter3_GetDesc1(a3, &adesc))) {
+                g_dedicated_vram_bytes = (UINT64)adesc.DedicatedVideoMemory;
+                mod_logf("Adapter detected: DedicatedVRAM=%llu MB SharedSysMem=%llu MB VendorId=0x%04X",
+                         (unsigned long long)(g_dedicated_vram_bytes / (1024ULL * 1024ULL)),
+                         (unsigned long long)((UINT64)adesc.SharedSystemMemory / (1024ULL * 1024ULL)),
+                         (unsigned)adesc.VendorId);
+            }
+            if (!g_budget_event) {
+                g_budget_event = CreateEventA(NULL, FALSE, FALSE, NULL);
+            }
+            if (g_budget_event) {
+                DWORD cookie = 0;
+                HRESULT hr_ev = IDXGIAdapter3_RegisterVideoMemoryBudgetChangeNotificationEvent(
+                    a3, g_budget_event, &cookie);
+                if (SUCCEEDED(hr_ev)) {
+                    g_budget_cookie = cookie;
+                    mod_logf("WDDM budget change notification registered (cookie=%lu)", (unsigned long)cookie);
+                }
+            }
             AcquireSRWLockExclusive(&g_adapter_lock);
             if (g_adapter3) IDXGIAdapter3_Release(g_adapter3);
             g_adapter3 = a3;
@@ -808,10 +924,10 @@ static DWORD WINAPI worker_main(LPVOID param) {
     (void)param;
     load_ini();
     VramGuardConfig cfg = get_cfg();
-    mod_logf("vram_guard.dll v1.0 initializing (data_dir=%s)", g_data_dir);
-    mod_logf("Config: enabled=%d upgrade_high_to_max=%d protect_rt_ds=%d reserve_vram_mb=%d log_interval_sec=%d",
+    mod_logf("vram_guard.dll v2.0 initializing (data_dir=%s)", g_data_dir);
+    mod_logf("Config: enabled=%d upgrade_high_to_max=%d protect_rt_ds=%d reserve_vram_mb=%d(0=auto) reserve_budget_pct=%d%% pressure_backoff=%d log_interval_sec=%d",
              cfg.enabled, cfg.upgrade_high_to_maximum, cfg.protect_rt_ds_heaps,
-             cfg.reserve_vram_mb, cfg.log_interval_sec);
+             cfg.reserve_vram_mb, cfg.reserve_budget_pct, cfg.pressure_backoff, cfg.log_interval_sec);
 
     if (!install_d3d12_eat_hook()) {
         mod_logf("vram_guard.dll exiting worker: EAT hook setup failed");
@@ -824,8 +940,19 @@ static DWORD WINAPI worker_main(LPVOID param) {
     bool prev_f11 = false;
 
     while (InterlockedCompareExchange(&g_shutting_down, 0, 0) == 0) {
-        Sleep(250);
+        bool budget_signaled = false;
+        if (g_budget_event) {
+            DWORD w = WaitForSingleObject(g_budget_event, 250u);
+            budget_signaled = (w == WAIT_OBJECT_0);
+        } else {
+            Sleep(250);
+        }
         if (InterlockedCompareExchange(&g_shutting_down, 0, 0) != 0) break;
+
+        if (budget_signaled) {
+            apply_vram_reservation(true);
+            last_reserve_ms = GetTickCount64();
+        }
 
         /* Hotkey Ctrl+F11: reload INI, refresh reservation & log live VRAM stats */
         bool f11 = (GetAsyncKeyState(VK_F11) & 0x8000) != 0;
@@ -906,10 +1033,19 @@ static void cleanup_all(void) {
 
     AcquireSRWLockExclusive(&g_adapter_lock);
     if (g_adapter3) {
+        if (g_budget_cookie != 0) {
+            IDXGIAdapter3_UnregisterVideoMemoryBudgetChangeNotification(g_adapter3, g_budget_cookie);
+            g_budget_cookie = 0;
+        }
         IDXGIAdapter3_Release(g_adapter3);
         g_adapter3 = NULL;
     }
     ReleaseSRWLockExclusive(&g_adapter_lock);
+
+    if (g_budget_event) {
+        CloseHandle(g_budget_event);
+        g_budget_event = NULL;
+    }
 
     AcquireSRWLockExclusive(&g_log_lock);
     if (g_log_file != INVALID_HANDLE_VALUE) {

@@ -144,6 +144,21 @@
               <div class="seg" data-group="frame_gen">
                 <button data-value="off">Off</button><button data-value="2x">2x (XeSS)</button>
               </div>
+              <label>Crowd density</label>
+              <select id="sel-crowd">
+                <option value="25%">25% (Best CPU FPS)</option>
+                <option value="50%">50% (Balanced)</option>
+                <option value="75%">75% (Lively)</option>
+                <option value="100%">100% (Default)</option>
+              </select>
+
+              <label>Traffic density</label>
+              <select id="sel-traffic">
+                <option value="25%">25% (Best CPU FPS)</option>
+                <option value="50%">50% (Balanced)</option>
+                <option value="75%">75% (Lively)</option>
+                <option value="100%">100% (Default)</option>
+              </select>
               <span class="hint" id="adv-hint"></span>
             </div>
           </div>
@@ -165,7 +180,7 @@
         </div>
       </div>
 
-      <div class="foot-note"><svg><use href="#i-info"/></svg>Settings are applied before launch &bull; Existing optimization engine preserved &bull; Hotkeys in game: F8 Menyoo, F9 overlay, F10 menu</div>
+      <div class="foot-note"><svg><use href="#i-info"/></svg>Settings are applied before launch &bull; Zero-visual-loss VODKA v0.7.1 turbo enabled &bull; Hotkeys in game: F7/F8 Menyoo, F9 overlay, F10 menu</div>
     </section>
 
     <!-- ============================== BACKUP -->
@@ -202,6 +217,29 @@
           <button class="btn primary" id="set-pick">Change…</button>
           <button class="btn ghost" id="set-open-game">Open</button>
         </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-sliders"/></svg>Performance &amp; Engine Boost (Zero Visual Loss)</div>
+        <label class="switch-row">
+          <input type="checkbox" id="set-boost">
+          <span class="switch"></span>
+          <span><b>VODKA v0.7.1 Engine Turbo</b> — Largest-first command translation, worker VRAM compaction, drawn-pipeline fast replay, PSO pre-bind &amp; sun-tile fix</span>
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="set-priority">
+          <span class="switch"></span>
+          <span><b>High Process Priority &amp; 1ms Frame Timer</b> — Reduces Windows scheduler jitter for smoother 1% low FPS</span>
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="set-framewarp">
+          <span class="switch"></span>
+          <span id="lbl-framewarp"><b>NVIDIA Reflex 2 Frame Warp (Experimental)</b> — Cuts camera input latency (requires <code>nvngx_latewarp.dll</code> in <code>dlss\</code>)</span>
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="set-dstriggers">
+          <span class="switch"></span>
+          <span><b>DualSense Adaptive Triggers</b> — Keep OFF for standard PS4/PS5 Bluetooth controller stability</span>
+        </label>
       </div>
       <div class="card">
         <div class="card-head"><svg><use href="#i-gear"/></svg>Launcher</div>

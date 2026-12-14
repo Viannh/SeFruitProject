@@ -45,6 +45,12 @@ struct LauncherSettings {
     frame_gen: String,
     frame_rate: String,
     display_mode: String,
+    crowd_density: String,
+    traffic_density: String,
+    engine_boost: bool,
+    frame_warp: bool,
+    ds_triggers: bool,
+    high_priority: bool,
     close_on_launch: bool,
 }
 
@@ -60,6 +66,12 @@ impl Default for LauncherSettings {
             frame_gen: "2x".into(),
             frame_rate: "60".into(),
             display_mode: "borderless".into(),
+            crowd_density: "25%".into(),
+            traffic_density: "25%".into(),
+            engine_boost: true,
+            frame_warp: false,
+            ds_triggers: false,
+            high_priority: true,
             close_on_launch: false,
         }
     }
@@ -84,6 +96,8 @@ impl LauncherSettings {
         self.frame_gen = pick(&self.frame_gen, &["off", "2x"], &d.frame_gen);
         self.frame_rate = pick(&self.frame_rate, &["30", "40", "60"], &d.frame_rate);
         self.display_mode = pick(&self.display_mode, &["borderless", "windowed"], &d.display_mode);
+        self.crowd_density = pick(&self.crowd_density, &["25%", "50%", "75%", "100%"], &d.crowd_density);
+        self.traffic_density = pick(&self.traffic_density, &["25%", "50%", "75%", "100%"], &d.traffic_density);
         self
     }
 }

@@ -168,6 +168,11 @@ typedef struct PerfConfig {
     float veh_lod_max;
     float veh_lod_min;
     float target_frame_ms;
+
+    /* v4.0 Moving-average frame-time driven smooth population ramp */
+    float pop_slow_ms;
+    int pop_slow_frames;
+    int pop_recover_frames;
 } PerfConfig;
 
 typedef struct PendingTeleport {
@@ -243,12 +248,26 @@ static float g_last_ped_mult = 1.0f;
 static float g_last_veh_mult = 1.0f;
 static float g_target_ped_mult = 0.10f;
 static float g_target_veh_mult = 0.10f;
+static float g_cur_ped_mult = 0.10f;
+static float g_cur_veh_mult = 0.10f;
 static bool g_in_vehicle_cached = false;
 
 static LARGE_INTEGER g_qpc_freq = {0};
 static LARGE_INTEGER g_last_qpc = {0};
 static double g_ema_ms = 32.0;
 static double g_ema_fast_ms = 32.0;
+
+/* v4.0 16-frame ring buffer moving average & consecutive streak state */
+#define FT_RING_LEN 16
+static double g_ft_ring[FT_RING_LEN] = {0};
+static int g_ft_ring_idx = 0;
+static int g_ft_ring_count = 0;
+static double g_ft_ring_sum = 0.0;
+static double g_ma_ms = 32.0;
+static int g_slow_streak = 0;
+static int g_fast_streak = 0;
+static float g_pop_pressure_scale = 1.0f;
+
 static float g_cur_lod = 0.65f;
 static float g_eff_lod_min = 0.45f;
 static float g_eff_lod_max = 0.85f;
@@ -404,11 +423,15 @@ static void set_default_config(PerfConfig* c) {
     c->veh_min_density = 0.05f;
 
     c->dynamic_lod = 1;
-    c->lod_max = 0.85f;
-    c->lod_min = 0.45f;
-    c->veh_lod_max = 0.78f;
-    c->veh_lod_min = 0.36f;
-    c->target_frame_ms = 32.0f;
+    c->lod_max = 1.00f;
+    c->lod_min = 0.85f;
+    c->veh_lod_max = 1.00f;
+    c->veh_lod_min = 0.80f;
+    c->target_frame_ms = 34.0f;
+
+    c->pop_slow_ms = 33.3f;
+    c->pop_slow_frames = 15;
+    c->pop_recover_frames = 45;
 }
 
 static char* trim_ws(char* s) {
@@ -491,6 +514,9 @@ static void load_ini(void) {
                                 else if (_stricmp(k, "veh_lod_min") == 0) c.veh_lod_min = (float)atof(v);
                                 else if (_stricmp(k, "lod_mission_min") == 0) { (void)v; }
                                 else if (_stricmp(k, "target_frame_ms") == 0) c.target_frame_ms = (float)atof(v);
+                                else if (_stricmp(k, "pop_slow_ms") == 0) c.pop_slow_ms = (float)atof(v);
+                                else if (_stricmp(k, "pop_slow_frames") == 0) c.pop_slow_frames = atoi(v);
+                                else if (_stricmp(k, "pop_recover_frames") == 0) c.pop_recover_frames = atoi(v);
                             }
                         }
                         if (!nl) break;
@@ -518,6 +544,9 @@ static void load_ini(void) {
     c.veh_lod_min = clampf_val(c.veh_lod_min, 0.25f, 1.5f);
     c.veh_lod_max = clampf_val(c.veh_lod_max, c.veh_lod_min, 2.0f);
     c.target_frame_ms = clampf_val(c.target_frame_ms, 10.0f, 100.0f);
+    c.pop_slow_ms = clampf_val(c.pop_slow_ms, 12.0f, 100.0f);
+    c.pop_slow_frames = clampi_val(c.pop_slow_frames, 3, 180);
+    c.pop_recover_frames = clampi_val(c.pop_recover_frames, 10, 360);
 
     if (g_cfg_lock_init) EnterCriticalSection(&g_cfg_lock);
     g_cfg = c;
@@ -871,6 +900,73 @@ static float compute_soft_cap_mult(uint32_t count, int low_c, int cap_c, float b
     return base_d + t * (min_d - base_d);
 }
 
+static float slew_toward(float cur, float target, float max_step) {
+    if (cur < target) {
+        cur += max_step;
+        return (cur > target) ? target : cur;
+    }
+    if (cur > target) {
+        cur -= max_step;
+        return (cur < target) ? target : cur;
+    }
+    return cur;
+}
+
+static void update_frame_timing(const PerfConfig* cfg) {
+    LARGE_INTEGER now_qpc;
+    QueryPerformanceCounter(&now_qpc);
+    if (g_last_qpc.QuadPart != 0 && g_qpc_freq.QuadPart > 0) {
+        double dt_ms = (double)(now_qpc.QuadPart - g_last_qpc.QuadPart) * 1000.0 /
+                       (double)g_qpc_freq.QuadPart;
+        /* Ignore pause/loading hitches (>120ms) and bogus micro-ticks (<4ms) */
+        if (dt_ms >= 4.0 && dt_ms <= 120.0) {
+            g_ema_fast_ms = g_ema_fast_ms * 0.82 + dt_ms * 0.18;
+            g_ema_ms = g_ema_ms * 0.94 + dt_ms * 0.06;
+
+            /* Exact 16-frame ring-buffer moving average */
+            if (g_ft_ring_count < FT_RING_LEN) {
+                g_ft_ring[g_ft_ring_idx] = dt_ms;
+                g_ft_ring_sum += dt_ms;
+                g_ft_ring_count++;
+            } else {
+                g_ft_ring_sum -= g_ft_ring[g_ft_ring_idx];
+                g_ft_ring[g_ft_ring_idx] = dt_ms;
+                g_ft_ring_sum += dt_ms;
+            }
+            g_ft_ring_idx = (g_ft_ring_idx + 1) % FT_RING_LEN;
+            g_ma_ms = g_ft_ring_sum / (double)g_ft_ring_count;
+
+            /* Consecutive moving-average streak -> smooth gradual population pressure ramp */
+            double slow_thresh = (double)cfg->pop_slow_ms;
+            double fast_thresh = slow_thresh - 2.8;
+            if (g_ma_ms >= slow_thresh) {
+                g_slow_streak++;
+                g_fast_streak = 0;
+                if (g_slow_streak >= cfg->pop_slow_frames) {
+                    /* Gradual step-down (proportional to overshoot, never a sudden cliff) */
+                    double over = (g_ma_ms - slow_thresh) / 10.0;
+                    if (over < 0.0) over = 0.0;
+                    if (over > 1.5) over = 1.5;
+                    g_pop_pressure_scale -= (float)(0.012 + 0.015 * over);
+                    if (g_pop_pressure_scale < 0.0f) g_pop_pressure_scale = 0.0f;
+                }
+            } else if (g_ma_ms <= fast_thresh) {
+                g_fast_streak++;
+                g_slow_streak = 0;
+                if (g_fast_streak >= cfg->pop_recover_frames) {
+                    g_pop_pressure_scale += 0.004f;
+                    if (g_pop_pressure_scale > 1.0f) g_pop_pressure_scale = 1.0f;
+                }
+            } else {
+                /* Inside hysteresis deadband: gently bleed streak counters without oscillating */
+                if (g_slow_streak > 0) g_slow_streak--;
+                if (g_fast_streak > 0) g_fast_streak--;
+            }
+        }
+    }
+    g_last_qpc = now_qpc;
+}
+
 static void step_population(const PerfConfig* cfg, ULONGLONG now_ms) {
     if (!cfg->enabled || !cfg->dynamic_population || !g_pools_ok) return;
 
@@ -895,31 +991,21 @@ static void step_population(const PerfConfig* cfg, ULONGLONG now_ms) {
                                            cfg->veh_base_density, cfg->veh_min_density);
         }
 
-        /* Extra frame-time pressure: if sustained frame time exceeds target, clamp smoothly to safe floor */
-        if (g_ema_ms >= (double)cfg->target_frame_ms + 2.0) {
-            p_mult = cfg->ped_min_density;
-            v_mult = cfg->veh_min_density;
-        }
+        /* Blend smoothly toward safe floor based on consecutive moving-average frame-time pressure */
+        p_mult = cfg->ped_min_density + (p_mult - cfg->ped_min_density) * g_pop_pressure_scale;
+        v_mult = cfg->veh_min_density + (v_mult - cfg->veh_min_density) * g_pop_pressure_scale;
 
         g_target_ped_mult = p_mult;
         g_target_veh_mult = v_mult;
-        write_density_mults(g_target_ped_mult, g_target_veh_mult);
+        g_cur_ped_mult = slew_toward(g_cur_ped_mult, g_target_ped_mult, 0.012f);
+        g_cur_veh_mult = slew_toward(g_cur_veh_mult, g_target_veh_mult, 0.012f);
+        write_density_mults(g_cur_ped_mult, g_cur_veh_mult);
     } else if (cfg->per_frame_pop_clamp) {
-        /* Re-assert density multipliers every frame so zone scripts cannot override them mid-interval */
-        write_density_mults(g_target_ped_mult, g_target_veh_mult);
+        /* Smoothly slew and re-assert density multipliers every frame so zone scripts cannot override them */
+        g_cur_ped_mult = slew_toward(g_cur_ped_mult, g_target_ped_mult, 0.004f);
+        g_cur_veh_mult = slew_toward(g_cur_veh_mult, g_target_veh_mult, 0.004f);
+        write_density_mults(g_cur_ped_mult, g_cur_veh_mult);
     }
-}
-
-static float slew_toward(float cur, float target, float max_step) {
-    if (cur < target) {
-        cur += max_step;
-        return (cur > target) ? target : cur;
-    }
-    if (cur > target) {
-        cur -= max_step;
-        return (cur < target) ? target : cur;
-    }
-    return cur;
 }
 
 static void step_dynamic_lod(const PerfConfig* cfg, uintptr_t ped, ULONGLONG now_ms) {
@@ -930,19 +1016,6 @@ static void step_dynamic_lod(const PerfConfig* cfg, uintptr_t ped, ULONGLONG now
         g_last_veh_check_ms = now_ms;
         g_in_vehicle_cached = (read_current_vehicle(ped) != 0);
     }
-
-    LARGE_INTEGER now_qpc;
-    QueryPerformanceCounter(&now_qpc);
-    if (g_last_qpc.QuadPart != 0 && g_qpc_freq.QuadPart > 0) {
-        double dt_ms = (double)(now_qpc.QuadPart - g_last_qpc.QuadPart) * 1000.0 /
-                       (double)g_qpc_freq.QuadPart;
-        /* Ignore pause/loading hitches (>120ms) and bogus micro-ticks (<4ms) */
-        if (dt_ms >= 4.0 && dt_ms <= 120.0) {
-            g_ema_fast_ms = g_ema_fast_ms * 0.82 + dt_ms * 0.18;
-            g_ema_ms = g_ema_ms * 0.94 + dt_ms * 0.06;
-        }
-    }
-    g_last_qpc = now_qpc;
 
     /* Smoothly slew effective LOD bounds between on-foot and driving profiles */
     float want_min = g_in_vehicle_cached ? cfg->veh_lod_min : cfg->lod_min;
@@ -1106,7 +1179,8 @@ static void perf_opt_on_tick(void) {
         }
     }
 
-    /* 2. Dynamic Population & Frame-Time LOD */
+    /* 2. Frame Timing (Moving Average + EMA), Dynamic Population & Frame-Time LOD */
+    update_frame_timing(&cfg);
     step_population(&cfg, now_ms);
     step_dynamic_lod(&cfg, ped, now_ms);
 
@@ -1114,11 +1188,11 @@ static void perf_opt_on_tick(void) {
     if (g_last_status_ms == 0) g_last_status_ms = now_ms;
     if (now_ms - g_last_status_ms >= 30000ULL) {
         g_last_status_ms = now_ms;
-        mod_logf("Status: peds=%u/%u(mult=%.2f) vehs=%u/%u(mult=%.2f) in_veh=%d ema=%.1f/%.1fms lod=%.2f",
+        mod_logf("Status: peds=%u/%u(mult=%.2f) vehs=%u/%u(mult=%.2f) in_veh=%d ma16=%.1fms ema=%.1f/%.1fms pscale=%.2f lod=%.2f",
                  g_last_peds, g_last_peds_max, g_last_ped_mult,
                  g_last_vehs, g_last_vehs_max, g_last_veh_mult,
                  g_in_vehicle_cached ? 1 : 0,
-                 g_ema_fast_ms, g_ema_ms, g_cur_lod);
+                 g_ma_ms, g_ema_fast_ms, g_ema_ms, g_pop_pressure_scale, g_cur_lod);
     }
 }
 
@@ -1309,14 +1383,15 @@ static void init_paths_from_module(HMODULE hmod) {
 
 static DWORD WINAPI init_worker_proc(LPVOID param) {
     (void)param;
-    mod_logf("perf_opt.dll v3 initializing (data_dir=%s)", g_data_dir);
+    mod_logf("perf_opt.dll v4.0 initializing (data_dir=%s)", g_data_dir);
     QueryPerformanceFrequency(&g_qpc_freq);
     load_ini();
-    mod_logf("Config: enabled=%d wp_tp=%d auto_tp=%d dyn_pop=%d(per_frame=%d ped %d..%d -> %.2f..%.2f, veh %d..%d -> %.2f..%.2f) dyn_lod=%d(foot %.2f..%.2f, veh %.2f..%.2f, target=%.1fms)",
+    mod_logf("Config: enabled=%d wp_tp=%d auto_tp=%d dyn_pop=%d(per_frame=%d ped %d..%d -> %.2f..%.2f, veh %d..%d -> %.2f..%.2f, ma_slow=%.1fms/%df rec=%df) dyn_lod=%d(foot %.2f..%.2f, veh %.2f..%.2f, target=%.1fms)",
              g_cfg.enabled, g_cfg.waypoint_teleport_enabled, g_cfg.auto_tp_waypoint,
              g_cfg.dynamic_population, g_cfg.per_frame_pop_clamp,
              g_cfg.ped_low_count, g_cfg.ped_soft_cap, g_cfg.ped_base_density, g_cfg.ped_min_density,
              g_cfg.veh_low_count, g_cfg.veh_soft_cap, g_cfg.veh_base_density, g_cfg.veh_min_density,
+             g_cfg.pop_slow_ms, g_cfg.pop_slow_frames, g_cfg.pop_recover_frames,
              g_cfg.dynamic_lod, g_cfg.lod_min, g_cfg.lod_max, g_cfg.veh_lod_min, g_cfg.veh_lod_max,
              g_cfg.target_frame_ms);
 

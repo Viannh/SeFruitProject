@@ -1,42 +1,44 @@
 # User local config, game files & runtime downloads (auto-fetched by Setup-Runtimes / Play-SeFruitProject)
-game-path.txt
-launcher-settings.json
-backups/
-.nvprofile-applied
-Game/
-D3D12/
-dlss/
-dlss-int8/
-fsr/
-streamline/
-streamline-off/
-SDL3.dll
+/game-path.txt
+/launcher-settings.json
+/backups/
+/.nvprofile-applied
+/.hw-autopreset-applied
+/Game/
+/D3D12/
+/dlss/
+/dlss-int8/
+/fsr/
+/xess/
+/streamline/
+/streamline-off/
+/SDL3.dll
 
 # Runtime caches, logs, telemetry & savegames
-cache/
-logs/
-runs/
-results.md
+/cache/
+/logs/
+/runs/
+/results.md
 *.log
 *.csv
 *.bak
-data/7952987A/*
-!data/7952987A/settings.ini
+/data/7952987A/*
+!/data/7952987A/settings.ini
 
 # Private mods (never committed)
-mods/sub_id/
-mods/sub_id.dll
-mods/lucia_bust_fit*
-menyooStuff/Screenshots/*
-menyooStuff/*.log
+/mods/sub_id/
+/mods/sub_id.dll
+/mods/lucia_bust_fit*
+/menyooStuff/Screenshots/*
+/menyooStuff/*.log
 
 # Build artifacts (SeFruitProject.exe, SeFruitLauncher.exe & shader-replace are compiled fresh by GitHub Actions on each release)
-SeFruitProject.exe
-SeFruitLauncher.exe
-shader-replace/
-src-engine/target/
-src-engine/target-*/
-launcher/target/
-launcher/gen/
+/SeFruitProject.exe
+/SeFruitLauncher.exe
+/shader-replace/
+/src-engine/target/
+/src-engine/target-*/
+/launcher/target/
+/launcher/gen/
 *.profraw
 *.profdata

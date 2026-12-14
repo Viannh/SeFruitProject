@@ -79,10 +79,17 @@ function renderSettings() {
   $("sel-upscaler").value = settings.upscaler;
   $("sel-mode").value = settings.upscaler_mode;
   $("sel-mode").disabled = settings.upscaler === "off";
+  $("sel-crowd").value = settings.crowd_density;
+  $("sel-traffic").value = settings.traffic_density;
+  $("set-boost").checked = !!settings.engine_boost;
+  $("set-priority").checked = !!settings.high_priority;
+  $("set-framewarp").checked = !!settings.frame_warp;
+  $("set-dstriggers").checked = !!settings.ds_triggers;
   $("set-close").checked = !!settings.close_on_launch;
 
   let hint = "";
   if (settings.frame_gen === "2x" && settings.upscaler === "off") hint = "Frame generation works best with an upscaler on.";
+  else if (settings.frame_warp && settings.frame_gen === "2x") hint = "Reflex 2 Frame Warp works best with Frame Gen off (experimental with 2x).";
   else if (settings.preset === "high" && hardware && hardware.vram_gb > 0 && hardware.vram_gb < 8) hint = "High Quality may run out of VRAM on this GPU.";
   else if (settings.preset !== settings.applied_preset) hint = `${PRESET_NAMES[settings.preset]} graphics will be written to settings.ini on launch.`;
   $("adv-hint").textContent = hint;
@@ -115,6 +122,12 @@ document.querySelectorAll("[data-group]").forEach((group) => {
 });
 $("sel-upscaler").onchange = (e) => { settings.upscaler = e.target.value; saveSoon(); };
 $("sel-mode").onchange = (e) => { settings.upscaler_mode = e.target.value; saveSoon(); };
+$("sel-crowd").onchange = (e) => { settings.crowd_density = e.target.value; saveSoon(); };
+$("sel-traffic").onchange = (e) => { settings.traffic_density = e.target.value; saveSoon(); };
+$("set-boost").onchange = (e) => { settings.engine_boost = e.target.checked; saveSoon(); };
+$("set-priority").onchange = (e) => { settings.high_priority = e.target.checked; saveSoon(); };
+$("set-framewarp").onchange = (e) => { settings.frame_warp = e.target.checked; saveSoon(); };
+$("set-dstriggers").onchange = (e) => { settings.ds_triggers = e.target.checked; saveSoon(); };
 $("set-close").onchange = (e) => { settings.close_on_launch = e.target.checked; saveSoon(); };
 
 // ------------------------------------------------------------ hardware
@@ -141,6 +154,11 @@ function renderHardware(firstRun) {
   if (hw.gpu_vendor !== "nvidia") {
     dlss.disabled = true;
     dlss.textContent = "DLSS (NVIDIA RTX only)";
+    $("set-framewarp").disabled = true;
+    if (settings.frame_warp) {
+      settings.frame_warp = false;
+      saveSoon();
+    }
   }
 
   if (firstRun) {

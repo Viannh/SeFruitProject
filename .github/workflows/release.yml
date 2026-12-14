@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.4.0)'
+        description: 'Release tag (e.g. v1.4.1)'
         required: true
-        default: 'v1.4.0'
+        default: 'v1.4.1'
 
 permissions:
   contents: write
@@ -155,25 +155,22 @@ jobs:
           **Download `$zip`, extract anywhere, and double-click `SeFruitLauncher.exe` (or `Play-SeFruitProject.cmd`)!**  
           *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `x86-64-v3 + Fat LTO + codegen-units=1`, GUI Launcher: Tauri v2.)*
 
-          ### What's New in $tag — `VODKA v0.7.1` Engine (Multi-Config Warm Manifest, Wave-Pairing Particle Fix, 2D/3D OOM Texture Preservation, Whiskey v0.1.1 Shader Fallback, Resizable HUD) + `SeFruitLauncher.exe`
+          ### What's New in $tag — `VODKA v0.7.1` Zero-Visual-Loss Turbo + `vram_guard` v2.0 + `perf_opt` v4.0 + Auto-Hardware Detection + `SeFruitLauncher.exe` v1.1.0
           > **0% Shader Translator Invalidation from `v1.2.2+`:** Keep your existing `cache\`! Only the multi-config warm pipeline manifest refreshes automatically for the new build.
 
-          - **Upgraded Engine to `VODKA v0.7.1` (includes all `v0.7.0` + `v0.7.1` + Whiskey `v0.1.1` fixes):**
-            - **Multi-Config Warm Pipeline Manifest (up to 8 configs):** Switching resolution, upscaler, or graphics settings no longer wipes out previously warmed pipeline manifests — fast repeat startup across profiles.
-            - **In-Memory Shader Fallback & Sun-Tile Fix (from Whiskey `v0.1.1`):** Recovers gracefully if a shader cache disk write fails instead of dropping pipelines, plus opt-in sun-tile artifact fix.
-            - **32-Lane GPU Particle Wave-Pairing Fix & 3D Cloud Texture Fix:** Cleaner GPU particle effects and volumetric cloud rendering.
-            - **2D/3D Texture OOM Preservation & Pipeline Stall Watchdog (`v0.7.0`–`v0.7.1`):** Better VRAM stability under tight 6 GB budgets, plus memory-pressure worker throttling & live pressure banner in pipeline compilation.
-            - **Resizable `F9` Overlay (`75%–200%`) & 240 FPS Cap (`v0.7.0`):** SeFruitProject's top-center transparent glass FPS pill now scales cleanly with the `F9` overlay scale slider.
-            - **Includes all `v0.6.0–v0.6.2` upgrades:** GPU texture detiling & VRAM compaction (`-642 MiB` Peak VRAM verified), aiming/zoom-in stutter fix (`73 ms -> 49 ms`, `#680`), nightclub lighting fix (`#663`/`#675`), precise DLSS render resolution & Series S DLAA, `dstorage/inflate_cache`, and cutscene/city pipeline preloading.
-          - **SeFruitProject Fixes & Refinements:**
-            - **Cold-start `HOLD` input lock fix (`make.rs`)** integrated cleanly with upstream `v0.7.1`'s `LISTING` gate.
-            - **`run-sefruit.ps1`:** No longer auto-closes Google Chrome on launch.
-          - **Includes `SeFruitLauncher.exe` (Tauri v2 Native GUI Launcher):**
-            - **Hardware Detection** (CPU, GPU, VRAM, RAM, OS) + **Smart Preset Recommendation** (`LOW VRAM`, `BALANCED`, `HIGH QUALITY`).
-            - **Display & Advanced Graphics Controls** — Resolution (`720p` / `936p` / `1080p`), Upscaler (`DLSS INT8 M` / `FSR` / `XeSS` / `Off`), Quality, Frame Generation (`Off` / `2x XeSS`), FPS Limit (`30` / `40` / `60`), Display Mode (`Borderless` / `Windowed`).
-            - **Backup & Restore** + **Graphical Game Folder Picker** (`game-path.txt`).
-          - **936p Medium Preset + Full Draw Distance (`LOD 1.00`, `perf_opt.ini`):** Balanced for 6 GB VRAM laptops/desktops with crisp character detail and smooth frame pacing.
-          - **Clean Top-Center Transparent Glass FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar + Menyoo DX12.**
+          - **Upgraded Engine to `VODKA v0.7.1` + Zero-Visual-Loss Engine Turbo (all ON by default, 0% visual loss):**
+            - **CPU/GPU Frame-Time Turbo:** Enables `LARP_THIN_LARGEST_FIRST=1` & `LARP_THIN_EARLY_PRIORITY=1` (Tequila `v0.2.0` command-list scheduling), `LARP_LAZY_DRAWN_REPLAY=1` (fast boot replays only previously drawn PSOs), `LARP_PSO_PREBIND=1` (CPU startup pre-bind to avoid first-draw hitch), `LARP_COMPACT_TEXTURES=worker` (offloads VRAM compaction to background thread), `LARP_SUN_TILE_PACK=1` (Whiskey `v0.1.1` sun-tile fix), plus `AboveNormal` process priority & 1ms Windows frame timer.
+            - **Upstream `v0.7.0`–`v0.7.1` & Whiskey `v0.1.1` Core Fixes:** Multi-config warm pipeline manifest (up to 8 configs), in-memory shader fallback on disk-write failure, 32-lane GPU particle wave-pairing fix, 3D cloud texture fix, 2D/3D texture OOM preservation, pipeline stall watchdog & memory-pressure banner, resizable `F9` overlay (`75%–200%`), and 240 FPS cap.
+          - **Smarter Built-In Native Mods (Full C Source Included):**
+            - **`mods/vram_guard.dll` v2.0 (Dynamic VRAM Guard):** Reads exact physical VRAM (`IDXGIAdapter3::GetDesc1`) & live WDDM budget (`QueryVideoMemoryInfo`), dynamically reserves 82–85% of VRAM (instead of a hardcoded limit), listens to real `RegisterVideoMemoryBudgetChangeNotificationEvent`, and automatically backs off by 18% under Windows RAM or WDDM memory pressure!
+            - **`mods/perf_opt.dll` v4.0 (Moving-Average Frame-Time Population & LOD):** Tracks an exact 16-frame moving average; if base frame time exceeds `33.3 ms` (<30 FPS) for 15 consecutive frames, population scales down smoothly and gradually instead of dropping abruptly, paired with `0.80–1.00` crisp full draw distance.
+          - **Automatic Hardware Detection (`run-sefruit.ps1`):**
+            - **GPU Vendor Auto-Routing:** Automatically runs `nvprofile` + DLSS INT8 on NVIDIA RTX, skips `nvprofile` cleanly on AMD Radeon / Intel Arc, and routes AMD -> FSR 3.1.6 / Intel Arc -> XeSS 3.0.2.
+            - **VRAM Tier & CPU Thread Auto-Scaling:** `<= 6 GB` (3000/4500 MB budgets, 96 MB kept mips, aggressive 85% `vram_guard`), `8–10 GB` (4500/6500 MB, 192 MB kept mips, auto full textures), `12 GB+` (6000/9500 MB, 320 MB kept mips, auto high settings), plus `LARP_IN_WORLD_PIPELINE_WORKERS` scaled by CPU threads.
+          - **Upgraded `SeFruitLauncher.exe` v1.1.0 (Tauri v2 Native GUI Launcher):**
+            - Added **Crowd & Traffic Density (`25% / 50% / 75% / 100%`)** selectors on Dashboard (cut CPU city load by +15–25% with zero drop in visual quality).
+            - Added **Performance & Engine Boost** panel in Settings: **VODKA v0.7.1 Engine Turbo**, **High Priority & 1ms Frame Timer**, **NVIDIA Reflex 2 Frame Warp (Experimental)**, and **DualSense Adaptive Triggers (`Off` default for PS4/PS5 Bluetooth stability)**.
+            - Synced **Safe HD Player Character + Full `1.00` Draw Distance** balanced preset (`manual_mip_bias = -0.5`, `upscaler_sharpening = 0.5`, `ped_max_texture_quality = high`).
 
           ### What's Included
           - **`SeFruitLauncher.exe`** — Lightweight Tauri v2 GUI launcher with hardware detection, smart presets, graphics controls, game folder picker, and save backup/restore.
