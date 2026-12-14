@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.1.3)'
+        description: 'Release tag (e.g. v1.4.0)'
         required: true
-        default: 'v1.1.3'
+        default: 'v1.4.0'
 
 permissions:
   contents: write
@@ -132,7 +132,7 @@ jobs:
           Copy-Item -Path 'licenses' -Destination "$stage\licenses" -Recurse -Force
 
           # Safety check: ensure no private mods or logs are packaged
-          Get-ChildItem $stage -Recurse -Include '*sub_id*','*leonida_id*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+          Get-ChildItem $stage -Recurse -Include '*sub_id*','*leonida_id*','*lucia_bust*','*extendedshops*','*vise*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
           $outDir = Join-Path $env:RUNNER_TEMP 'dist'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
@@ -155,24 +155,25 @@ jobs:
           **Download `$zip`, extract anywhere, and double-click `SeFruitLauncher.exe` (or `Play-SeFruitProject.cmd`)!**  
           *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `x86-64-v3 + Fat LTO + codegen-units=1`, GUI Launcher: Tauri v2.)*
 
-          ### What's New in $tag — `VODKA v0.6.2` Engine (Smoother Aiming, Nightclub Fix, Precise DLSS, Cold-Start Input Fix) + `SeFruitLauncher.exe`
-          > **0% Shader Translator Invalidation from `v1.2.2+` (`v0.5.5` / `v0.6.0`):** Keep your existing `cache\`! Only the startup warm manifest refreshes once for the new build.
+          ### What's New in $tag — `VODKA v0.7.1` Engine (Multi-Config Warm Manifest, Wave-Pairing Particle Fix, 2D/3D OOM Texture Preservation, Whiskey v0.1.1 Shader Fallback, Resizable HUD) + `SeFruitLauncher.exe`
+          > **0% Shader Translator Invalidation from `v1.2.2+`:** Keep your existing `cache\`! Only the multi-config warm pipeline manifest refreshes automatically for the new build.
 
-          - **Upgraded Engine to `VODKA v0.6.2` (includes all `v0.6.1` + `v0.6.2` fixes):**
-            - **Smoother Aiming & Gunfights (`#680`):** Fixed repeatable ADS/zoom-in stutter (`73 ms -> 49 ms` slowest zoom-in frame) via major texture streaming & DirectStorage inflate-cache upgrades (`mips.rs`, `texevents.rs`, `dstorage/inflate_cache.rs`).
-            - **Nightclub Lighting Fix (`#663` / `#675`):** Eliminated bright white/pink blocks in nightclub smoke & fog from `v0.6.0`.
-            - **Precise DLSS Render Resolution & Series S DLAA:** DLSS now matches the exact selected resolution (1080p Quality = 720p, DLAA = 1080p; displayed in `F9` full overlay) + experimental Series S DLAA up to 1440p.
-            - **Better Controls & Stability:** Improved driving, controller, mouse input & van door minigame (`gameinput.rs`, `mnk.rs`, `mouselook.rs`), hot-reloadable KB+M bindings, `residency.rs` memory stability, and lower RAM use when saving pipelines.
-          - **SeFruitProject Fixes:**
-            - **Fixed cold-start `HOLD` input lock (`make.rs`):** Ensures `progress()` always spawns when `LARP_LAZY_PIPELINES=0`, preventing keyboard/controller lock at the Main Menu on cold starts.
+          - **Upgraded Engine to `VODKA v0.7.1` (includes all `v0.7.0` + `v0.7.1` + Whiskey `v0.1.1` fixes):**
+            - **Multi-Config Warm Pipeline Manifest (up to 8 configs):** Switching resolution, upscaler, or graphics settings no longer wipes out previously warmed pipeline manifests — fast repeat startup across profiles.
+            - **In-Memory Shader Fallback & Sun-Tile Fix (from Whiskey `v0.1.1`):** Recovers gracefully if a shader cache disk write fails instead of dropping pipelines, plus opt-in sun-tile artifact fix.
+            - **32-Lane GPU Particle Wave-Pairing Fix & 3D Cloud Texture Fix:** Cleaner GPU particle effects and volumetric cloud rendering.
+            - **2D/3D Texture OOM Preservation & Pipeline Stall Watchdog (`v0.7.0`–`v0.7.1`):** Better VRAM stability under tight 6 GB budgets, plus memory-pressure worker throttling & live pressure banner in pipeline compilation.
+            - **Resizable `F9` Overlay (`75%–200%`) & 240 FPS Cap (`v0.7.0`):** SeFruitProject's top-center transparent glass FPS pill now scales cleanly with the `F9` overlay scale slider.
+            - **Includes all `v0.6.0–v0.6.2` upgrades:** GPU texture detiling & VRAM compaction (`-642 MiB` Peak VRAM verified), aiming/zoom-in stutter fix (`73 ms -> 49 ms`, `#680`), nightclub lighting fix (`#663`/`#675`), precise DLSS render resolution & Series S DLAA, `dstorage/inflate_cache`, and cutscene/city pipeline preloading.
+          - **SeFruitProject Fixes & Refinements:**
+            - **Cold-start `HOLD` input lock fix (`make.rs`)** integrated cleanly with upstream `v0.7.1`'s `LISTING` gate.
             - **`run-sefruit.ps1`:** No longer auto-closes Google Chrome on launch.
-          - **Includes all `v0.6.0` GPU Texture Detiling, VRAM Compaction (`-642 MiB` Peak VRAM verified), Cutscene/City Pipeline Preloading, `v0.5.5` Warm Pipeline Manifest, and `SeFruitLauncher.exe` (Tauri v2).**
           - **Includes `SeFruitLauncher.exe` (Tauri v2 Native GUI Launcher):**
             - **Hardware Detection** (CPU, GPU, VRAM, RAM, OS) + **Smart Preset Recommendation** (`LOW VRAM`, `BALANCED`, `HIGH QUALITY`).
             - **Display & Advanced Graphics Controls** — Resolution (`720p` / `936p` / `1080p`), Upscaler (`DLSS INT8 M` / `FSR` / `XeSS` / `Off`), Quality, Frame Generation (`Off` / `2x XeSS`), FPS Limit (`30` / `40` / `60`), Display Mode (`Borderless` / `Windowed`).
             - **Backup & Restore** + **Graphical Game Folder Picker** (`game-path.txt`).
-          - **936p Medium Preset + Full Draw Distance (`LOD 1.00`, `perf_opt.ini` `0.68–1.00`):** Verified `31.69 FPS` avg native (`62.6–65.1 FPS` XeSS FG 2x), `1.449 µs/draw`, `0.45 ms` GPU wait, `0` stalls.
-          - **Clean Top-Center Transparent Glass FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar + Menyoo DX12 (`F8`).**
+          - **936p Medium Preset + Full Draw Distance (`LOD 1.00`, `perf_opt.ini`):** Balanced for 6 GB VRAM laptops/desktops with crisp character detail and smooth frame pacing.
+          - **Clean Top-Center Transparent Glass FPS HUD (`F9`) + Fast Boot `"Loading pipeline cache"` Bar + Menyoo DX12.**
 
           ### What's Included
           - **`SeFruitLauncher.exe`** — Lightweight Tauri v2 GUI launcher with hardware detection, smart presets, graphics controls, game folder picker, and save backup/restore.
@@ -180,7 +181,7 @@ jobs:
           - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** — First-run game folder prompt, automatic SHA-256 verified runtime downloader (`D3D12`, `DLSS`, `FSR 3.1.6`, `Intel XeSS 3.0.2`, `SDL3`, `DLSS INT8`), NVIDIA Shader Heap setup, background VRAM cleaner, and GPU telemetry logger.
           - **936p Medium Balanced 6 GB Preset** (`data/7952987A/settings.ini`) + **2 Original SeFruitProject C Mods** (`mods/vram_guard.dll`, `mods/perf_opt.dll` v3 with full `.c` source).
           - **Menyoo DX12 (`F8`)** (`dxgi.dll` + `menyooStuff/`) by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12).
-          - **Clean `v0.6.2` `shader-replace/`** + `controls.ini` (Classic PC KB+M).
+          - **Clean `v0.7.1` `shader-replace/`** + `controls.ini` (Classic PC KB+M).
 
           <details>
           <summary>🇮🇩 Ringkasan Bahasa Indonesia</summary>
