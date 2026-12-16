@@ -41,7 +41,7 @@ rt_dynamic_shadows = off
 bvh_quality = low
 local_shadow_quality = low
 shadow_grass_shadows = low
-shadow_particle_shadows = off
+shadow_particle_shadows = on
 shadow_long_shadows = off
 shadow_soft_shadows = low
 shadow_alpha_tinted_shadows = off
@@ -85,7 +85,7 @@ vehicle_hd_count = 0
 
 const BALANCED: &str = "\
 [untested]
-; Shadows & Ray-Tracing (Smart Trim for 6GB VRAM headroom at 936p/1080p)
+; Shadows & Ray-Tracing (Smart Trim for 6GB GPU headroom)
 rt_local_shadows = low
 rt_lod_light_shadows = off
 rt_dynamic_shadows = off
@@ -97,7 +97,7 @@ shadow_long_shadows = off
 shadow_soft_shadows = low
 shadow_alpha_tinted_shadows = off
 
-; Reflections, lighting, volumetrics & materials (Balanced SSS for realistic HD character skin)
+; Reflections, lighting, volumetrics & materials (6GB Fast Trim)
 reflection_quality = low
 mirror_quality = low
 ssro_sample_count = 1
@@ -110,30 +110,30 @@ deepsurface_quality = low
 tessellation = low
 lens_flares_screen_res_div_exponent = 2
 
-; Full Draw Distance (1.00) & Fast Sharp Streaming (safe under 6GB VRAM)
+; Full Draw Distance (1.00) & Controlled VRAM Streaming (prevents Copies heap bloat)
 lod_scale = 1
 tex_lod_scale_global = 1
 grass_lod = 0.75
 small_cull_threshold = 1
-max_tex_upgrades_per_frame = 10
-texture_streaming_quality = medium
+max_tex_upgrades_per_frame = 6
+texture_streaming_quality = low
 manual_mip_bias = -0.5
 tree_tessellation_enabled = off
-particle_quality = medium
-decal_quality = medium
+particle_quality = low
+decal_quality = low
 pom_quality = low
 water_tessellation_quality = low
 water_reflection_res_x = 512
 water_reflection_res_y = 256
 water_reflection_ssr = off
 
-; HD Player Character (6GB VRAM safe) + Ampere VRS
+; HD Player Character (ped_max = high) + Ampere VRS (+15-20% GPU FPS)
 vrs_enabled = on
 ped_max_texture_quality = high
-ped_prop_max_texture_quality = medium
+ped_prop_max_texture_quality = low
 vehicle_max_texture_quality = medium
-hair_gpu_memory_budget = medium
-hair_simulation_quality = medium
+hair_gpu_memory_budget = low
+hair_simulation_quality = low
 fur_display_quality = low
 vehicle_hd_count = 0
 ";

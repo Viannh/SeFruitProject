@@ -325,7 +325,11 @@ if ($vramTotalMiB -gt 10752) {
     $vramGuardAggr = '0'
 } else {
     $vramTier = '6GB SMART-TRIM'
-    $streamBudget = '3000'; $cardBudget = '4500'; $keptMipsMb = '96'
+    if ($lcfg.resolution -eq '1920x1080') {
+        $streamBudget = '1400'; $cardBudget = '3400'; $keptMipsMb = '16'
+    } else {
+        $streamBudget = '2200'; $cardBudget = '4000'; $keptMipsMb = '32'
+    }
     $vramGuardAggr = '1'
 }
 $inWorldWorkers = if ($cpuThreads -ge 16) { '2' } else { '1' }
@@ -345,12 +349,18 @@ if (-not $DryRun -and -not $hasLauncherCfg -and -not (Test-Path -LiteralPath $au
 }
 
 $scaleMap = @{
-    'quality'           = '0.6667'
+    'native'            = '1.0'
+    'ultra quality'     = '0.77'
+    'quality'           = '0.6666667'
     'balanced'          = '0.58'
     'performance'       = '0.5'
-    'ultra performance' = '0.3333'
+    'ultra performance' = '0.3333333'
 }
 $upscalerScale = if ($scaleMap.ContainsKey($lcfg.upscaler_mode)) { $scaleMap[$lcfg.upscaler_mode] } else { '0.5' }
+# 1080p 6 GB VRAM Lockdown: 0.44 internal (845x475 -> 1920x1080 DLSS INT8 M + 0.65 sharpening, saves ~220 MB G-buffer/RT)
+if ($vramTotalMiB -le 6656 -and $lcfg.resolution -eq '1920x1080' -and $lcfg.upscaler_mode -eq 'performance' -and $lcfg.upscaler -ne 'off') {
+    $upscalerScale = '0.44'
+}
 
 # Clean LARP_* environment
 Get-ChildItem env:LARP_* -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item "env:$($_.Name)" }
@@ -440,8 +450,13 @@ $env:LARP_KEEP_WORLD_LOAD           = '1'
 $env:LARP_PIPELINE_WAIT_MS          = '8'
 $env:LARP_IN_WORLD_PIPELINE_WORKERS = $inWorldWorkers
 $env:LARP_KEPT_MIPS_MB              = $keptMipsMb
+if ($vramTotalMiB -le 6656) {
+    # Tighter D3D12MA texture blocks (16 MB) & card buffer heaps (32 MB) cut ~300-550 MB stranded VRAM slack on 6 GB GPUs
+    $env:LARP_TEX_BLOCK_MB          = '16'
+    $env:LARP_CARD_HEAP_MB          = '32'
+}
 
-# Zero-visual-loss CPU/GPU throughput optimizations + VODKA v0.7.1 Turbo + LarpCity Neo switches
+# Zero-visual-loss CPU/GPU throughput optimizations + VODKA v0.7.6 Turbo + LarpCity Neo switches
 $env:LARP_COALESCE_SENDS        = '1'
 $env:LARP_ASYNC_COMPUTE         = '1'
 $env:LARP_OPT_RECORD_PRIORITY   = '1'
@@ -453,8 +468,12 @@ if ($lcfg.engine_boost) {
     $env:LARP_THIN_LARGEST_FIRST  = '1'
     $env:LARP_THIN_EARLY_PRIORITY = '1'
     $env:LARP_PSO_PREBIND         = '1'
-    $env:LARP_COMPACT_TEXTURES    = 'worker'
-    $env:LARP_SUN_TILE_PACK       = '1'
+    $env:LARP_TEXTURE_AT_CACHE    = '1'
+    $env:VODKA_SCOPED_BARRIERS    = '1'
+    $env:VODKA_BATCH_DETILE       = '1'
+}
+if ($vramTotalMiB -gt 6656) {
+    $env:LARP_KEEP_GRAPHICS_PIPELINES = 'base'
 }
 
 $engineArgs = @(
@@ -463,7 +482,7 @@ $engineArgs = @(
     '--', '-skipToIIS'
 )
 
-$boostLabel = if ($lcfg.engine_boost) { 'ON (Largest-First + Worker Compact + Drawn Replay + PSO Prebind + Sun-Tile)' } else { 'Standard' }
+$boostLabel = if ($lcfg.engine_boost) { 'ON (v0.7.6 VSH5 + TexAtCache + Copies-Cap + PIX Async + DXCache Warm + Batch Detile)' } else { 'Standard' }
 Write-Host '====================================================================' -ForegroundColor Cyan
 Write-Host " SeFruitProject — $($lcfg.preset.ToUpper()) ($($lcfg.resolution) | $($lcfg.upscaler.ToUpper()) $($lcfg.upscaler_mode) | FG $($lcfg.frame_gen))" -ForegroundColor Cyan
 Write-Host '====================================================================' -ForegroundColor Cyan

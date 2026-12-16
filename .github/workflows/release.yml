@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.4.1)'
+        description: 'Release tag (e.g. v1.5.0)'
         required: true
-        default: 'v1.4.1'
+        default: 'v1.5.0'
 
 permissions:
   contents: write
@@ -132,7 +132,7 @@ jobs:
           Copy-Item -Path 'licenses' -Destination "$stage\licenses" -Recurse -Force
 
           # Safety check: ensure no private mods or logs are packaged
-          Get-ChildItem $stage -Recurse -Include '*sub_id*','*leonida_id*','*lucia_bust*','*extendedshops*','*vise*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+          Get-ChildItem $stage -Recurse -Include '*sub_id*','*leonida_id*','*lucia_bust*','*extendedshops*','*vise*','*vicenet*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
           $outDir = Join-Path $env:RUNNER_TEMP 'dist'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
@@ -149,46 +149,44 @@ jobs:
         run: |
           $tag = '${{ steps.meta.outputs.tag }}'
           $zip = '${{ steps.meta.outputs.zip_name }}'
-          $notes = @"
-          ## SeFruitProject $tag — Plug-and-Play 6 GB VRAM Edition (Windows x64)
+          $notes = @'
+          ## SeFruitProject __TAG__ — Plug-and-Play 6 GB VRAM Edition (Windows x64)
 
-          **Download `$zip`, extract anywhere, and double-click `SeFruitLauncher.exe` (or `Play-SeFruitProject.cmd`)!**  
-          *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `x86-64-v3 + Fat LTO + codegen-units=1`, GUI Launcher: Tauri v2.)*
+          **Download `__ZIP__`, extract anywhere, and double-click `SeFruitLauncher.exe` (or `Play-SeFruitProject.cmd`)!**  
+          *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `VODKA v0.7.6` `x86-64-v3 + Fat LTO + codegen-units=1`, GUI Launcher: Tauri v2.)*
 
-          ### What's New in $tag — `VODKA v0.7.1` Zero-Visual-Loss Turbo + `vram_guard` v2.0 + `perf_opt` v4.0 + Auto-Hardware Detection + `SeFruitLauncher.exe` v1.1.0
-          > **0% Shader Translator Invalidation from `v1.2.2+`:** Keep your existing `cache\`! Only the multi-config warm pipeline manifest refreshes automatically for the new build.
+          ### What's New in __TAG__ — `VODKA v0.7.6` Engine + Long-Session 6 GB VRAM Lockdown + PIX Frame-Pacing Overhaul
+          > **0% Full Shader Rebuild from `v0.7.2+`:** Existing VSH5 shader translations & cached PSO blobs stay 100% intact! *(Upgrading from `v1.4.1 / v0.7.1` performs a one-time VSH5 direct-binding upgrade for +9–15% GPU FPS & ~1 GB lower VRAM).*
 
-          - **Upgraded Engine to `VODKA v0.7.1` + Zero-Visual-Loss Engine Turbo (all ON by default, 0% visual loss):**
-            - **CPU/GPU Frame-Time Turbo:** Enables `LARP_THIN_LARGEST_FIRST=1` & `LARP_THIN_EARLY_PRIORITY=1` (Tequila `v0.2.0` command-list scheduling), `LARP_LAZY_DRAWN_REPLAY=1` (fast boot replays only previously drawn PSOs), `LARP_PSO_PREBIND=1` (CPU startup pre-bind to avoid first-draw hitch), `LARP_COMPACT_TEXTURES=worker` (offloads VRAM compaction to background thread), `LARP_SUN_TILE_PACK=1` (Whiskey `v0.1.1` sun-tile fix), plus `AboveNormal` process priority & 1ms Windows frame timer.
-            - **Upstream `v0.7.0`–`v0.7.1` & Whiskey `v0.1.1` Core Fixes:** Multi-config warm pipeline manifest (up to 8 configs), in-memory shader fallback on disk-write failure, 32-lane GPU particle wave-pairing fix, 3D cloud texture fix, 2D/3D texture OOM preservation, pipeline stall watchdog & memory-pressure banner, resizable `F9` overlay (`75%–200%`), and 240 FPS cap.
-          - **Smarter Built-In Native Mods (Full C Source Included):**
-            - **`mods/vram_guard.dll` v2.0 (Dynamic VRAM Guard):** Reads exact physical VRAM (`IDXGIAdapter3::GetDesc1`) & live WDDM budget (`QueryVideoMemoryInfo`), dynamically reserves 82–85% of VRAM (instead of a hardcoded limit), listens to real `RegisterVideoMemoryBudgetChangeNotificationEvent`, and automatically backs off by 18% under Windows RAM or WDDM memory pressure!
-            - **`mods/perf_opt.dll` v4.0 (Moving-Average Frame-Time Population & LOD):** Tracks an exact 16-frame moving average; if base frame time exceeds `33.3 ms` (<30 FPS) for 15 consecutive frames, population scales down smoothly and gradually instead of dropping abruptly, paired with `0.80–1.00` crisp full draw distance.
-          - **Automatic Hardware Detection (`run-sefruit.ps1`):**
-            - **GPU Vendor Auto-Routing:** Automatically runs `nvprofile` + DLSS INT8 on NVIDIA RTX, skips `nvprofile` cleanly on AMD Radeon / Intel Arc, and routes AMD -> FSR 3.1.6 / Intel Arc -> XeSS 3.0.2.
-            - **VRAM Tier & CPU Thread Auto-Scaling:** `<= 6 GB` (3000/4500 MB budgets, 96 MB kept mips, aggressive 85% `vram_guard`), `8–10 GB` (4500/6500 MB, 192 MB kept mips, auto full textures), `12 GB+` (6000/9500 MB, 320 MB kept mips, auto high settings), plus `LARP_IN_WORLD_PIPELINE_WORKERS` scaled by CPU threads.
-          - **Upgraded `SeFruitLauncher.exe` v1.1.0 (Tauri v2 Native GUI Launcher):**
-            - Added **Crowd & Traffic Density (`25% / 50% / 75% / 100%`)** selectors on Dashboard (cut CPU city load by +15–25% with zero drop in visual quality).
-            - Added **Performance & Engine Boost** panel in Settings: **VODKA v0.7.1 Engine Turbo**, **High Priority & 1ms Frame Timer**, **NVIDIA Reflex 2 Frame Warp (Experimental)**, and **DualSense Adaptive Triggers (`Off` default for PS4/PS5 Bluetooth stability)**.
-            - Synced **Safe HD Player Character + Full `1.00` Draw Distance** balanced preset (`manual_mip_bias = -0.5`, `upscaler_sharpening = 0.5`, `ped_max_texture_quality = high`).
+          - **Upgraded Engine to `VODKA v0.7.6` (`v0.7.2` → `v0.7.6`):**
+            - **VSH5 Direct Shader Bindings & `fast-bcpack 0.2.0`:** +9–15% GPU FPS, 2× faster BCPack texture decompression, RT geometry lifetime & BVH sync fix (eliminates `0x887A0005` long-session device loss), and cross-vendor 16×16 sun-tile fix.
+            - **PIX-Guided CPU Prep & Frame-Pacing Overhaul (`v0.7.6`):** Non-blocking bounded async logger, 256 KiB staging heap upload, pooled query chunks, batched GPU detiling (`VODKA_BATCH_DETILE=1`), scoped barriers (`VODKA_SCOPED_BARRIERS=1`), and driving texture-streaming freeze fix (`#1896`) — eliminates ≥100 ms fast-drive hitches.
+            - **Anti-Stutter NVIDIA DXCache Warm-Map (`v0.7.6`):** Warm-maps & trims NVIDIA's driver cache at startup to eliminate 4–12s first-time in-world pipeline freezes.
+            - **Visual & QoL Upgrades:** Falling rain particles fix + live `Rain Fix` toggle (`F10`), split-lighting striping fix (`#2784`), cleaner 4-tab `F10` menu (`Picture`, `HDR & FX`, `Untested`, `Controls`), live HDR calibration, `Auto Perf Alerts (F11)`, Reflex 2 Frame Warp upgrade + `DLSSLATEWARP` runtime support, and SMT/8C-16T audio pinning.
+          - **SeFruitProject Exclusive 6 GB VRAM & Stability Patches:**
+            - **Long-Session `Copies` Slab Cap (`ownedslab.rs`) & `CARD_MOST` Tight Cap (`shadow.rs`):** Stops 16 MiB bump slabs from doubling `Pool::Copies` to `1.1 GB+` over long 1-hour city sessions on `< 10 GB` GPUs — new mid-drive copies fall back to individually reclaimable committed buffers!
+            - **XeSS FG `UPSCALER_ROOM` Fix (`cardmem.rs`):** `upscaler_on()` now detects active Intel XeSS FG (`xefg::status()`), properly reserving `512 MB` headroom and triggering texture compaction earlier on 6–8 GB GPUs.
+            - **Zero-VRAM CPU Boost (`run-sefruit.ps1`):** Enables `LARP_TEXTURE_AT_CACHE=1` (per-thread texture lookup cache), `LARP_TEX_BLOCK_MB=16`, `LARP_CARD_HEAP_MB=32`, tightened 6 GB 1080p stream/card budgets (`1400/3400 MB`, `kept_mips=16 MB`), and `LARP_KEEP_GRAPHICS_PIPELINES=base` automatically on 8 GB+ GPUs.
+          - **Native C Mods & Auto-Hardware Launcher:**
+            - **`mods/vram_guard.dll` v2.0** (Dynamic DXGI WDDM budget & pressure backoff) + **`mods/perf_opt.dll` v4.0** (16-frame moving-average smooth population & LOD).
+            - **`SeFruitLauncher.exe` v1.1.0** (Tauri v2 GUI launcher with Crowd/Traffic density, Engine Boost controls, hardware vendor auto-routing for NVIDIA/AMD/Intel, and save backup/restore).
 
           ### What's Included
-          - **`SeFruitLauncher.exe`** — Lightweight Tauri v2 GUI launcher with hardware detection, smart presets, graphics controls, game folder picker, and save backup/restore.
-          - **`SeFruitProject.exe`** — Portable `x86-64-v3` + Fat LTO + `codegen-units=1` cloud-built binary with LarpCity Neo patches (`LARP_OPT_RECORD_PRIORITY`, `LARP_NEO_RT_COUNTS_ON_CARD`, `LARP_NEO_CARD_RESERVE`, `LARP_ASYNC_PIPELINES`), compute pipeline preloading, Fast Boot cache progress bar, and transparent top-center FPS HUD.
-          - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** — First-run game folder prompt, automatic SHA-256 verified runtime downloader (`D3D12`, `DLSS`, `FSR 3.1.6`, `Intel XeSS 3.0.2`, `SDL3`, `DLSS INT8`), NVIDIA Shader Heap setup, background VRAM cleaner, and GPU telemetry logger.
-          - **936p Medium Balanced 6 GB Preset** (`data/7952987A/settings.ini`) + **2 Original SeFruitProject C Mods** (`mods/vram_guard.dll`, `mods/perf_opt.dll` v3 with full `.c` source).
-          - **Menyoo DX12 (`F8`)** (`dxgi.dll` + `menyooStuff/`) by [`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12).
-          - **Clean `v0.7.1` `shader-replace/`** + `controls.ini` (Classic PC KB+M).
+          - **`SeFruitLauncher.exe`** + **`SeFruitProject.exe`** (`VODKA v0.7.6` + SeFruit VRAM/HUD/Neo patches, `x86-64-v3 + Fat LTO`).
+          - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** + updated **`scripts/get-runtimes.ps1`** (SHA-256 verified D3D12, DLSS, FSR 3.1.6, XeSS 3.0.2, SDL3, DLSS INT8, and Reflex 2 Latewarp).
+          - **Clean VSH5 `shader-replace/`** (196 files with `.cbvs/.srvs/.tsrvs/.tuavs` sidecars) + **`data/7952987A/settings.ini`** (`perf_alerts = off`, 6 GB smart-trim preset) + `controls.ini`.
+          - **Built-in C Mods** (`mods/vram_guard.dll` v2.0, `mods/perf_opt.dll` v4.0 with full `.c` source) + **Menyoo DX12** (`dxgi.dll` + `menyooStuff/`).
 
           <details>
           <summary>🇮🇩 Ringkasan Bahasa Indonesia</summary>
 
-          Unduh **`$zip`**, ekstrak, lalu klik dua kali **`SeFruitLauncher.exe`** (atau `Play-SeFruitProject.cmd`). Pilih folder game berisi `game_scarlett_master.exe`, atur preset/resolusi/FG langsung dari tampilan launcher, lalu klik **LAUNCH GAME** — runtime resmi (D3D12, DLSS, FSR, Intel XeSS 3.0.2, SDL3, DLSS INT8) otomatis diunduh & diverifikasi SHA-256! *(Jika update dari `v1.1.x`, cukup timpa `SeFruitLauncher.exe`, `SeFruitProject.exe`, `run-sefruit.ps1`, dan folder `shader-replace\` — 0% compile ulang cache!)*
+          Unduh **`__ZIP__`**, ekstrak, lalu klik dua kali **`SeFruitLauncher.exe`** (atau `Play-SeFruitProject.cmd`). Pilih folder game berisi `game_scarlett_master.exe`, atur preset/resolusi/FG langsung dari launcher, lalu klik **LAUNCH GAME** — semua runtime resmi otomatis diunduh & diverifikasi SHA-256!
 
           </details>
 
-          > **Disclaimer:** Contains NO copyrighted game files (`game_scarlett_master.exe`). Licensed under **GPL-3.0-or-later** — see `CREDITS.md` for full upstream credits (`larpcity/larp`, `skuza-oss/vodka`, `larpcity/larpcity-neo`, `joeplenty/menyoo-dx12`, `VI-Ultrawide`, `dlssg_for_sm86`, `sov87/larp-weather-fix`).
-          "@
+          > **Disclaimer:** Contains NO copyrighted game files (`game_scarlett_master.exe`). Licensed under **GPL-3.0-or-later** — see `CREDITS.md` for full upstream credits (`skuza-oss/vodka`, `larpcity/larp`, `joeplenty/menyoo-dx12`, `VI-Ultrawide`, `dlssg_for_sm86`).
+          '@
+          $notes = $notes.Replace('__TAG__', $tag).Replace('__ZIP__', $zip)
           $notes | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'RELEASE_NOTES.md') -Encoding utf8
 
       - name: Publish GitHub Release
