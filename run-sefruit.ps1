@@ -269,10 +269,14 @@ New-Item -ItemType Directory -Force -Path $cacheDir, $titleData, $logsDir, $runs
 $launcherCfgPath = Join-Path $root 'launcher-settings.json'
 $lcfg = @{
     preset          = 'balanced'
+    console         = 'series-s'
     resolution      = '1664x936'
     upscaler        = 'dlss'
     upscaler_mode   = 'performance'
+    dlss_int8       = 'm-perf'
+    dlss_preset     = 'default'
     frame_gen       = '2x'
+    frame_generator = 'xess'
     frame_rate      = '60'
     display_mode    = 'borderless'
     crowd_density   = '25%'
@@ -281,8 +285,12 @@ $lcfg = @{
     frame_warp      = $false
     ds_triggers     = $false
     high_priority   = $true
+    rain_fix        = $true
+    prompts         = 'playstation'
+    perf_overlay    = 'simple'
+    skip_cleanup    = $false
 }
-$boolKeys = @('engine_boost', 'frame_warp', 'ds_triggers', 'high_priority')
+$boolKeys = @('engine_boost', 'frame_warp', 'ds_triggers', 'high_priority', 'rain_fix', 'skip_cleanup')
 $hasLauncherCfg = Test-Path -LiteralPath $launcherCfgPath
 if ($hasLauncherCfg) {
     try {
@@ -372,20 +380,55 @@ $env:LARP_MODS_DIR              = Join-Path $root 'mods'
 $env:LARP_DLSS_PATH             = Join-Path $root 'dlss'
 $env:LARP_FSR_PATH              = Join-Path $root 'fsr'
 $env:LARP_XESS_PATH             = Join-Path $root 'xess'
-$env:LARP_XESS_FG               = if ($lcfg.frame_gen -eq '2x') { '2' } else { '0' }
-# Disable Streamline proxy so Intel XeSS 3.0.2 FG 2x (and FSR fallback) runs cleanly & vram_guard hooks D3D12 directly
-$env:LARP_STREAMLINE_DIR        = Join-Path $root 'streamline-off'
 $env:LARP_SDL_PATH              = $root
 
-# Upscaler & RTX 30xx/Ampere+ INT8 DLSS Preset M
+# Frame Generation routing (XeSS FG via LARP_XESS_FG, FSR FG or DLSS FG via settings.ini + Streamline)
+if ($lcfg.frame_gen -ne 'off' -and $lcfg.frame_generator -eq 'xess') {
+    $fgMult = switch ($lcfg.frame_gen) { '4x' { '4' } '3x' { '3' } default { '2' } }
+    $env:LARP_XESS_FG        = $fgMult
+    $env:LARP_STREAMLINE_DIR = Join-Path $root 'streamline-off'
+    if (-not $DryRun) {
+        Set-IniSectionKey -IniPath $settingsIniPath -Section 'picture' -Key 'frame_generation' -Value 'off'
+        Set-IniSectionKey -IniPath $settingsIniPath -Section 'picture' -Key 'frame_generator' -Value 'xess'
+    }
+} elseif ($lcfg.frame_gen -ne 'off' -and $lcfg.frame_generator -eq 'dlss' -and $gpuVendor -eq 'nvidia') {
+    $env:LARP_XESS_FG        = '0'
+    $env:LARP_STREAMLINE_DIR = Join-Path $root 'streamline'
+    if (-not $DryRun) {
+        Set-IniSectionKey -IniPath $settingsIniPath -Section 'picture' -Key 'frame_generation' -Value $lcfg.frame_gen
+        Set-IniSectionKey -IniPath $settingsIniPath -Section 'picture' -Key 'frame_generator' -Value 'dlss'
+    }
+} elseif ($lcfg.frame_gen -ne 'off' -and $lcfg.frame_generator -eq 'fsr') {
+    $env:LARP_XESS_FG        = '0'
+    $env:LARP_STREAMLINE_DIR = Join-Path $root 'streamline-off'
+    if (-not $DryRun) {
+        Set-IniSectionKey -IniPath $settingsIniPath -Section 'picture' -Key 'frame_generation' -Value $lcfg.frame_gen
+        Set-IniSectionKey -IniPath $settingsIniPath -Section 'picture' -Key 'frame_generator' -Value 'fsr'
+    }
+} else {
+    $env:LARP_XESS_FG        = '0'
+    $env:LARP_STREAMLINE_DIR = Join-Path $root 'streamline-off'
+    if (-not $DryRun) {
+        Set-IniSectionKey -IniPath $settingsIniPath -Section 'picture' -Key 'frame_generation' -Value 'off'
+    }
+}
+
+# Upscaler & RTX 20/30 INT8 DLSS Accelerator / SR Preset
 $env:LARP_UPSCALER              = $lcfg.upscaler
 if ($lcfg.upscaler -ne 'off') {
     $env:LARP_UPSCALER_SCALE    = $upscalerScale
 }
 if ($lcfg.upscaler -eq 'dlss' -and $gpuVendor -eq 'nvidia') {
-    $env:LARP_DLSS_INT8         = 'm-perf'
-    $env:LARP_DLSS_INT8_DIR     = Join-Path $root 'dlss-int8'
-    $env:LARP_DLSS_INT8_FG      = '0'
+    if ($lcfg.dlss_int8 -ne 'off' -and (Test-Path -LiteralPath (Join-Path $root 'dlss-int8\dlssg_sm86.dll'))) {
+        $env:LARP_DLSS_INT8     = $lcfg.dlss_int8
+        $env:LARP_DLSS_INT8_DIR = Join-Path $root 'dlss-int8'
+        $env:LARP_DLSS_INT8_FG  = '0'
+    } else {
+        $env:LARP_DLSS_INT8     = 'off'
+        if ($lcfg.dlss_preset -and $lcfg.dlss_preset -ne 'default') {
+            $env:LARP_DLSS_PRESET = $lcfg.dlss_preset
+        }
+    }
 } else {
     $env:LARP_DLSS_INT8         = 'off'
 }
@@ -393,16 +436,17 @@ if ($lcfg.upscaler -eq 'dlss' -and $gpuVendor -eq 'nvidia') {
 # Dynamic VRAM Guard mode hint for vram_guard.dll v2.0 (85% aggressive on <=6 GB, 82% dynamic on 8 GB+)
 $env:SEFRUIT_VRAM_GUARD_AGGRESSIVE = $vramGuardAggr
 
-# Display, density, controls & DualSense
+# Display, density, rain fix, overlay, controls & DualSense
 $env:LARP_RESOLUTION            = $lcfg.resolution
 $env:LARP_FRAME_RATE            = $lcfg.frame_rate
 $env:LARP_DISPLAY_MODE          = $lcfg.display_mode
 $env:LARP_CROWD_DENSITY         = $lcfg.crowd_density
 $env:LARP_TRAFFIC_DENSITY       = $lcfg.traffic_density
-$env:LARP_PERF_OVERLAY          = 'simple'
+$env:LARP_PERF_OVERLAY          = $lcfg.perf_overlay
+$env:LARP_RAIN_FIX              = if ($lcfg.rain_fix) { '1' } else { '0' }
 $env:LARP_DS_TRIGGERS           = if ($lcfg.ds_triggers) { '1' } else { '0' }
 $env:LARP_DS_HAPTICS            = '0'
-$env:LARP_PROMPTS               = 'playstation'
+$env:LARP_PROMPTS               = $lcfg.prompts
 if (Test-Path $controlsIni) {
     $env:LARP_CONTROLS_INI      = $controlsIni
 }
@@ -411,7 +455,7 @@ if (Test-Path $controlsIni) {
 if (-not $DryRun) {
     Set-IniSectionKey -IniPath $settingsIniPath -Section 'picture' -Key 'frame_warp' -Value $(if ($lcfg.frame_warp) { 'on' } else { 'off' })
 }
-if ($lcfg.frame_warp -and $lcfg.frame_gen -eq '2x') {
+if ($lcfg.frame_warp -and $lcfg.frame_gen -ne 'off') {
     $env:LARP_FRAME_WARP_WITH_FG = '1'
 }
 
@@ -477,21 +521,21 @@ if ($vramTotalMiB -gt 6656) {
 }
 
 $engineArgs = @(
-    'run', "`"$title`"", '--execute', '--console', 'series-s',
+    'run', "`"$title`"", '--execute', '--console', $lcfg.console,
     '--stream-budget', $streamBudget, '--card-budget', $cardBudget,
     '--', '-skipToIIS'
 )
 
 $boostLabel = if ($lcfg.engine_boost) { 'ON (v0.7.6 VSH5 + TexAtCache + Copies-Cap + PIX Async + DXCache Warm + Batch Detile)' } else { 'Standard' }
 Write-Host '====================================================================' -ForegroundColor Cyan
-Write-Host " SeFruitProject — $($lcfg.preset.ToUpper()) ($($lcfg.resolution) | $($lcfg.upscaler.ToUpper()) $($lcfg.upscaler_mode) | FG $($lcfg.frame_gen))" -ForegroundColor Cyan
+Write-Host " SeFruitProject — $($lcfg.preset.ToUpper()) ($($lcfg.resolution) | $($lcfg.upscaler.ToUpper()) $($lcfg.upscaler_mode) | $($lcfg.frame_generator.ToUpper()) FG $($lcfg.frame_gen))" -ForegroundColor Cyan
 Write-Host '====================================================================' -ForegroundColor Cyan
 Write-Host "Executable   : $engineExe"
-Write-Host "Game         : $title (Series S mode)"
+Write-Host "Game         : $title ($($lcfg.console) profile)"
 Write-Host "GPU Detected : $gpuName ($($gpuVendor.ToUpper()), ${vramTotalMiB} MiB) -> Tier: $vramTier | vram_guard_aggr=$vramGuardAggr"
 Write-Host "Auto-Scale   : ${cpuThreads}T CPU -> stream=$streamBudget MB | card=$cardBudget MB | kept_mips=$keptMipsMb MB | in_world_workers=$inWorldWorkers"
-Write-Host "Display / FG : $($lcfg.resolution) $($lcfg.display_mode) @ $($lcfg.frame_rate) FPS | $($lcfg.upscaler.ToUpper()) ($($lcfg.upscaler_mode)) | XeSS FG $($lcfg.frame_gen) | FrameWarp=$(if ($lcfg.frame_warp) {'ON'} else {'OFF'})"
-Write-Host "Crowd/Traffic: Crowd=$($lcfg.crowd_density) | Traffic=$($lcfg.traffic_density) | DS Triggers=$(if ($lcfg.ds_triggers) {'ON'} else {'OFF'})"
+Write-Host "Display / FG : $($lcfg.resolution) $($lcfg.display_mode) @ $($lcfg.frame_rate) FPS | $($lcfg.upscaler.ToUpper()) ($($lcfg.upscaler_mode)) | $($lcfg.frame_generator.ToUpper()) FG $($lcfg.frame_gen) | FrameWarp=$(if ($lcfg.frame_warp) {'ON'} else {'OFF'})"
+Write-Host "Crowd/Traffic: Crowd=$($lcfg.crowd_density) | Traffic=$($lcfg.traffic_density) | RainFix=$(if ($lcfg.rain_fix) {'ON'} else {'OFF'}) | Prompts=$($lcfg.prompts)"
 Write-Host "Engine Turbo : $boostLabel"
 Write-Host "Mods         : perf_opt.dll (F6 TP + Dynamic Pop), vram_guard.dll (WDDM Guard) + Menyoo DX12 (F7/F8)"
 Write-Host "Cache Mode   : $cacheStatus" -ForegroundColor $(if ($cacheWarm) { 'Green' } else { 'Yellow' })
@@ -505,7 +549,7 @@ if ($DryRun) {
     exit 0
 }
 
-if (-not $SkipCleanup) {
+if (-not $SkipCleanup -and -not $lcfg.skip_cleanup) {
     Close-BackgroundInterference
 }
 

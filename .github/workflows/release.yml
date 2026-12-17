@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.5.0)'
+        description: 'Release tag (e.g. v1.6.0)'
         required: true
-        default: 'v1.5.0'
+        default: 'v1.6.0'
 
 permissions:
   contents: write
@@ -84,12 +84,14 @@ jobs:
           if ($shdCount -lt 100) { throw "Unexpected shader-replace count: $shdCount" }
           Write-Host "Built $exe ($([math]::Round((Get-Item $exe).Length / 1MB, 2)) MB) + $shdCount shader-replace files!"
 
-      - name: Build SeFruitLauncher.exe (Tauri v2 GUI Launcher)
+      - name: Build SeFruitLauncher.exe (Tauri v2 GUI Launcher v2.0)
         shell: pwsh
         working-directory: launcher
         run: |
           $ErrorActionPreference = 'Stop'
-          cargo build --release --target x86_64-pc-windows-msvc
+          cargo test --locked
+          if ($LASTEXITCODE -ne 0) { throw "launcher cargo test failed with exit code $LASTEXITCODE" }
+          cargo build --release --locked --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "launcher cargo build failed with exit code $LASTEXITCODE" }
           $launcherExe = 'target\x86_64-pc-windows-msvc\release\SeFruitLauncher.exe'
           if (-not (Test-Path -LiteralPath $launcherExe)) { throw "Missing built launcher: $launcherExe" }
@@ -132,7 +134,7 @@ jobs:
           Copy-Item -Path 'licenses' -Destination "$stage\licenses" -Recurse -Force
 
           # Safety check: ensure no private mods or logs are packaged
-          Get-ChildItem $stage -Recurse -Include '*sub_id*','*leonida_id*','*lucia_bust*','*extendedshops*','*vise*','*vicenet*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+          Get-ChildItem $stage -Recurse -Include '*sub_id*','*leonida_id*','*sior*','*lucia_bust*','*extendedshops*','*vise*','*vicenet*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
           $outDir = Join-Path $env:RUNNER_TEMP 'dist'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
@@ -150,37 +152,31 @@ jobs:
           $tag = '${{ steps.meta.outputs.tag }}'
           $zip = '${{ steps.meta.outputs.zip_name }}'
           $notes = @'
-          ## SeFruitProject __TAG__ — Plug-and-Play 6 GB VRAM Edition (Windows x64)
+          ## SeFruitProject __TAG__ — VODKA-Style Launcher v2.0 + 6 GB VRAM Edition (Windows x64)
 
           **Download `__ZIP__`, extract anywhere, and double-click `SeFruitLauncher.exe` (or `Play-SeFruitProject.cmd`)!**  
-          *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `VODKA v0.7.6` `x86-64-v3 + Fat LTO + codegen-units=1`, GUI Launcher: Tauri v2.)*
+          *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `VODKA v0.7.6` `x86-64-v3 + Fat LTO + codegen-units=1`, GUI Launcher: `SeFruitLauncher v2.0` Tauri v2.)*
 
-          ### What's New in __TAG__ — `VODKA v0.7.6` Engine + Long-Session 6 GB VRAM Lockdown + PIX Frame-Pacing Overhaul
-          > **0% Full Shader Rebuild from `v0.7.2+`:** Existing VSH5 shader translations & cached PSO blobs stay 100% intact! *(Upgrading from `v1.4.1 / v0.7.1` performs a one-time VSH5 direct-binding upgrade for +9–15% GPU FPS & ~1 GB lower VRAM).*
+          ### What's New in __TAG__ — `SeFruitLauncher v2.0` (VODKA-Inspired 6-Tab UI)
+          > **0% Full Shader Rebuild from `v1.5.0 / v0.7.2+`:** Existing VSH5 shader translations & cached PSO blobs stay 100% intact!
 
-          - **Upgraded Engine to `VODKA v0.7.6` (`v0.7.2` → `v0.7.6`):**
-            - **VSH5 Direct Shader Bindings & `fast-bcpack 0.2.0`:** +9–15% GPU FPS, 2× faster BCPack texture decompression, RT geometry lifetime & BVH sync fix (eliminates `0x887A0005` long-session device loss), and cross-vendor 16×16 sun-tile fix.
-            - **PIX-Guided CPU Prep & Frame-Pacing Overhaul (`v0.7.6`):** Non-blocking bounded async logger, 256 KiB staging heap upload, pooled query chunks, batched GPU detiling (`VODKA_BATCH_DETILE=1`), scoped barriers (`VODKA_SCOPED_BARRIERS=1`), and driving texture-streaming freeze fix (`#1896`) — eliminates ≥100 ms fast-drive hitches.
-            - **Anti-Stutter NVIDIA DXCache Warm-Map (`v0.7.6`):** Warm-maps & trims NVIDIA's driver cache at startup to eliminate 4–12s first-time in-world pipeline freezes.
-            - **Visual & QoL Upgrades:** Falling rain particles fix + live `Rain Fix` toggle (`F10`), split-lighting striping fix (`#2784`), cleaner 4-tab `F10` menu (`Picture`, `HDR & FX`, `Untested`, `Controls`), live HDR calibration, `Auto Perf Alerts (F11)`, Reflex 2 Frame Warp upgrade + `DLSSLATEWARP` runtime support, and SMT/8C-16T audio pinning.
-          - **SeFruitProject Exclusive 6 GB VRAM & Stability Patches:**
-            - **Long-Session `Copies` Slab Cap (`ownedslab.rs`) & `CARD_MOST` Tight Cap (`shadow.rs`):** Stops 16 MiB bump slabs from doubling `Pool::Copies` to `1.1 GB+` over long 1-hour city sessions on `< 10 GB` GPUs — new mid-drive copies fall back to individually reclaimable committed buffers!
-            - **XeSS FG `UPSCALER_ROOM` Fix (`cardmem.rs`):** `upscaler_on()` now detects active Intel XeSS FG (`xefg::status()`), properly reserving `512 MB` headroom and triggering texture compaction earlier on 6–8 GB GPUs.
-            - **Zero-VRAM CPU Boost (`run-sefruit.ps1`):** Enables `LARP_TEXTURE_AT_CACHE=1` (per-thread texture lookup cache), `LARP_TEX_BLOCK_MB=16`, `LARP_CARD_HEAP_MB=32`, tightened 6 GB 1080p stream/card budgets (`1400/3400 MB`, `kept_mips=16 MB`), and `LARP_KEEP_GRAPHICS_PIPELINES=base` automatically on 8 GB+ GPUs.
-          - **Native C Mods & Auto-Hardware Launcher:**
-            - **`mods/vram_guard.dll` v2.0** (Dynamic DXGI WDDM budget & pressure backoff) + **`mods/perf_opt.dll` v4.0** (16-frame moving-average smooth population & LOD).
-            - **`SeFruitLauncher.exe` v1.1.0** (Tauri v2 GUI launcher with Crowd/Traffic density, Engine Boost controls, hardware vendor auto-routing for NVIDIA/AMD/Intel, and save backup/restore).
-
-          ### What's Included
-          - **`SeFruitLauncher.exe`** + **`SeFruitProject.exe`** (`VODKA v0.7.6` + SeFruit VRAM/HUD/Neo patches, `x86-64-v3 + Fat LTO`).
-          - **`Play-SeFruitProject.cmd` + `run-sefruit.ps1`** + updated **`scripts/get-runtimes.ps1`** (SHA-256 verified D3D12, DLSS, FSR 3.1.6, XeSS 3.0.2, SDL3, DLSS INT8, and Reflex 2 Latewarp).
-          - **Clean VSH5 `shader-replace/`** (196 files with `.cbvs/.srvs/.tsrvs/.tuavs` sidecars) + **`data/7952987A/settings.ini`** (`perf_alerts = off`, 6 GB smart-trim preset) + `controls.ini`.
-          - **Built-in C Mods** (`mods/vram_guard.dll` v2.0, `mods/perf_opt.dll` v4.0 with full `.c` source) + **Menyoo DX12** (`dxgi.dll` + `menyooStuff/`).
+          - **Complete `SeFruitLauncher.exe` v2.0 Redesign (Zero-Node Tauri v2):**
+            - **Play Cockpit & Live Segmented VRAM Fit Bar:** Detects GPU architecture (`Blackwell` / `Ada` / `Ampere` / `Turing` / `RDNA` / `Arc`), calculates usable WDDM VRAM headroom, visualizes per-feature VRAM segments, and provides **1-click Trim-to-fit + Undo** when settings exceed budget.
+            - **4 Tuned Graphics Presets:** `Low VRAM (720p)`, `Balanced (936p)`, **`1080p Smart Trim (<5.5 GB + HD Face)`**, and `High Quality (8 GB+)`.
+            - **Rich Settings Editor with Live Search & 4 Sub-Tabs (`Picture & Upscaling`, `HDR & FX`, `Advanced Quality [untested]`, `Engine & Launcher`):** Comment-preserving `settings.ini` editor for Resolution (`720p`–`4K`), Console profile (`Series S`/`Series X`), DLSS INT8 / SR Preset, XeSS/FSR/DLSS Frame Generation, Sharpening slider, Reflex 2 Frame Warp + Reach, Rain Fix, Perf Alerts (`Off`/`Auto`/`Always`), HDR10, VRS, LOD scales, and HD Character textures (`ped_max_texture_quality`, `subsurface_scatter_quality`).
+            - **Mods Manager Tab:** Lists all `.dll`/`.asi` mods in `mods/`, with safe 1-click Enable/Disable (`.disabled`), Add Mod file picker, and Delete.
+            - **Saves Tab (Backup & Restore):** Automatic `pre-restore` safety backup and read-only rollback archive protection.
+            - **System & Runtimes Tab:** Live SHA-256 runtime status (`D3D12`, `SDL3`, `DLSS`, `DLSS INT8`, `FSR`, `XeSS`, optional `DLSSLATEWARP` / `DLSSRR` / `Streamline`) with 1-click **Install missing**, **Apply NVProfile**, shader cache inspection/clear, and **Copy Diagnostics**.
+            - **Logs Tab:** Live tail viewer for `logs/play.log` and archived `runs/*.log` with `All` / `Warn/Err` / `VRAM/FPS` filters and search.
+            - **5 Calibrated WCAG-AA Themes + Bilingual UI:** Switch instantly between `Ember`, `Obsidian`, `SeFruit`, `Zinc`, and `Paper` (Light) + **Bahasa Indonesia / English**.
+          - **Synced `run-sefruit.ps1`:** Supports `console` profile, `frame_generator` routing (`XeSS` / `FSR` / `DLSS`), `dlss_int8` & `dlss_preset`, `LARP_RAIN_FIX`, `LARP_PROMPTS`, `LARP_PERF_OVERLAY`, and `skip_cleanup` while keeping Chrome untouched and preserving the 6 GB 1080p Smart Trim lockdown (`0.44` scale + `1400/3400 MB` budgets).
+          - **Engine & Built-in Mods (`VODKA v0.7.6` + SeFruit 6 GB VRAM Patches):**
+            - Includes long-session `Pool::Copies` slab cap (`ownedslab.rs`), `CARD_MOST` tight cap (`shadow.rs`), XeSS FG `UPSCALER_ROOM` fix (`cardmem.rs`), `LARP_TEXTURE_AT_CACHE=1`, PIX CPU prep & DXCache warm-map, `mods/vram_guard.dll` v2.0, `mods/perf_opt.dll` v4.0, and Menyoo DX12.
 
           <details>
           <summary>🇮🇩 Ringkasan Bahasa Indonesia</summary>
 
-          Unduh **`__ZIP__`**, ekstrak, lalu klik dua kali **`SeFruitLauncher.exe`** (atau `Play-SeFruitProject.cmd`). Pilih folder game berisi `game_scarlett_master.exe`, atur preset/resolusi/FG langsung dari launcher, lalu klik **LAUNCH GAME** — semua runtime resmi otomatis diunduh & diverifikasi SHA-256!
+          Unduh **`__ZIP__`**, ekstrak, lalu klik dua kali **`SeFruitLauncher.exe`** (atau `Play-SeFruitProject.cmd`). Tampilan launcher baru **`v2.0`** bergaya VODKA menghadirkan 6 tab lengkap (**Play**, **Pengaturan** + pencarian & editor `settings.ini`, **Mods**, **Saves**, **Sistem & Runtimes**, **Logs**), **VRAM Fit Bar + 1-klik Trim to fit**, 5 tema (`Ember`, `Obsidian`, `SeFruit`, `Zinc`, `Paper`), serta bahasa Indonesia/Inggris. Semua runtime resmi otomatis diunduh & diverifikasi SHA-256!
 
           </details>
 

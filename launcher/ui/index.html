@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="id" data-theme="ember">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,268 +9,932 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
-    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
-    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
-    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
-    <symbol id="i-gpu" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 10h4M15 14h4M6 18v2M10 18v2"/></symbol>
-    <symbol id="i-ram" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="1"/><path d="M6 11v2M10 11v2M14 11v2M18 11v2M5 17v2M19 17v2"/></symbol>
-    <symbol id="i-win" viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></symbol>
-    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-mods" viewBox="0 0 24 24"><path d="M12 3 4 7.5 12 12l8-4.5zM4 12.5 12 17l8-4.5M4 17l8 4.5 8-4.5"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-console" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
-    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15M5 19l7-7"/></symbol>
-    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/></symbol>
-    <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9zM2 9h20M12 21 8 9l4-6 4 6z"/></symbol>
-    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
     <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2"/><circle cx="14" cy="9" r="1.2"/><circle cx="15" cy="14" r="1.2"/></symbol>
   </defs>
 </svg>
 
 <header class="titlebar" data-tauri-drag-region>
-  <img src="assets/logo.png" alt="" class="tb-logo" data-tauri-drag-region>
-  <span class="tb-title" data-tauri-drag-region>SeFruitProject</span>
-  <div class="tb-controls">
-    <button id="win-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
-    <button id="win-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8"/></svg></button>
-    <button id="win-close" class="close" title="Close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7M9.5 2.5l-7 7"/></svg></button>
+  <div class="tb-brand" data-tauri-drag-region>
+    <img src="assets/logo.png" alt="" class="tb-logo" data-tauri-drag-region>
+    <span class="tb-title" data-tauri-drag-region>SeFruitProject</span>
+    <span class="tb-tag" data-tauri-drag-region>VODKA v0.7.6</span>
+  </div>
+  <div class="tb-right">
+    <button type="button" class="tb-chip" id="btn-lang" title="Switch language">ID</button>
+    <button type="button" class="tb-chip" id="btn-theme-cycle" title="Switch theme">
+      <svg><use href="#i-palette"/></svg><span id="tb-theme-name">Ember</span>
+    </button>
+    <div class="tb-controls">
+      <button type="button" id="win-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+      <button type="button" id="win-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8"/></svg></button>
+      <button type="button" id="win-close" class="close" title="Close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7M9.5 2.5l-7 7"/></svg></button>
+    </div>
   </div>
 </header>
 
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand">
-      <img src="assets/logo.png" alt="SeFruitProject logo">
+<div class="app-body">
+  <aside class="rail" aria-label="Main navigation">
+    <div class="rail-status">
+      <span class="status-dot" id="rail-dot"></span>
+      <span id="rail-status-text">Checking...</span>
     </div>
-    <nav>
-      <button class="nav-item active" data-page="dashboard"><svg><use href="#i-home"/></svg>Dashboard</button>
-      <button class="nav-item" data-page="backup"><svg><use href="#i-archive"/></svg>Backup &amp; Restore</button>
-      <button class="nav-item" data-page="settings"><svg><use href="#i-gear"/></svg>Settings</button>
+    <nav class="rail-nav">
+      <button type="button" class="nav-item active" data-page="play"><svg><use href="#i-play"/></svg><span data-i18n="nav_play">Play</span></button>
+      <button type="button" class="nav-item" data-page="settings"><svg><use href="#i-sliders"/></svg><span data-i18n="nav_settings">Settings</span></button>
+      <button type="button" class="nav-item" data-page="mods"><svg><use href="#i-mods"/></svg><span data-i18n="nav_mods">Mods</span><span class="nav-count" id="nav-mods-count">0</span></button>
+      <button type="button" class="nav-item" data-page="saves"><svg><use href="#i-archive"/></svg><span data-i18n="nav_saves">Saves</span></button>
+      <button type="button" class="nav-item" data-page="system"><svg><use href="#i-cpu"/></svg><span data-i18n="nav_system">System</span><span class="nav-dot" id="nav-sys-dot" hidden></span></button>
+      <button type="button" class="nav-item" data-page="logs"><svg><use href="#i-console"/></svg><span data-i18n="nav_logs">Logs</span></button>
     </nav>
-    <div class="side-foot">
-      <div class="side-ver" id="side-version">SeFruitProject Launcher</div>
-      <div class="side-engine">Engine: VODKA v0.7.6</div>
+    <div class="rail-foot">
+      <div class="rail-hw" id="rail-gpu">Detecting GPU...</div>
+      <div class="rail-ver" id="rail-ver">Launcher v2.0.0</div>
     </div>
   </aside>
 
-  <main class="content">
-    <!-- ============================== DASHBOARD -->
-    <section class="page active" id="page-dashboard">
-      <div class="hero">
-        <div class="hero-text">
-          <h1><span>Your game.</span><span class="pink">Your settings.</span></h1>
-          <p>Optimize &bull; Play &bull; Enjoy</p>
-        </div>
-        <div class="hero-actions">
-          <div class="pill" id="sys-pill"><span class="dot"></span><span id="sys-pill-text">Detecting system…</span></div>
-          <button class="launch" id="launch-btn"><svg><use href="#i-play"/></svg><span id="launch-text">LAUNCH GAME</span></button>
-        </div>
+  <div class="workspace">
+    <div class="topbar">
+      <div class="topbar-titles">
+        <h1 id="page-title">Play</h1>
+        <p id="page-subtitle"></p>
       </div>
-
-      <div class="card">
-        <div class="card-head"><svg><use href="#i-cpu"/></svg>Hardware detection</div>
-        <div class="hw-grid">
-          <div class="hw"><svg class="hw-ic"><use href="#i-cpu"/></svg><div><div class="hw-k">CPU</div><div class="hw-v" id="hw-cpu">…</div><div class="hw-s ok" id="hw-cpu-s"></div></div></div>
-          <div class="hw"><svg class="hw-ic green"><use href="#i-gpu"/></svg><div><div class="hw-k">GPU</div><div class="hw-v" id="hw-gpu">…</div><div class="hw-s ok" id="hw-gpu-s"></div></div></div>
-          <div class="hw"><svg class="hw-ic"><use href="#i-ram"/></svg><div><div class="hw-k">RAM</div><div class="hw-v" id="hw-ram">…</div><div class="hw-s ok" id="hw-ram-s"></div></div></div>
-          <div class="hw"><svg class="hw-ic blue"><use href="#i-win"/></svg><div><div class="hw-k">OS</div><div class="hw-v" id="hw-os">…</div><div class="hw-s ok" id="hw-os-s"></div></div></div>
-        </div>
+      <div class="topbar-meta">
+        <span class="sync-pill" id="sync-pill">Saved</span>
       </div>
+    </div>
 
-      <div class="card">
-        <div class="card-head"><svg><use href="#i-star"/></svg>Smart preset recommendation</div>
-        <div class="preset-row">
-          <div class="rec">
-            <div class="rec-badge"><svg><use href="#i-check"/></svg></div>
-            <div>
-              <div class="rec-name" id="rec-name">…</div>
-              <div class="rec-sub">Recommended for your system</div>
-            </div>
-            <p class="rec-reason" id="rec-reason"></p>
+    <main class="content" id="content">
+      <!-- ================================================== PLAY -->
+      <section class="page active" id="page-play">
+        <div class="banner" id="play-setup-banner" hidden>
+          <div>
+            <strong id="play-banner-title">Setup needed</strong>
+            <span id="play-banner-text"></span>
           </div>
-          <div class="presets" data-group="preset">
-            <button class="opt preset" data-value="low"><span class="tag">Recommended</span><svg><use href="#i-leaf"/></svg><b>LOW VRAM</b><small>Stability &amp; reduced memory use</small></button>
-            <button class="opt preset" data-value="balanced"><span class="tag">Recommended</span><svg><use href="#i-scale"/></svg><b>BALANCED</b><small>936p Medium, the tested sweet spot</small></button>
-            <button class="opt preset" data-value="high"><span class="tag">Recommended</span><svg><use href="#i-gem"/></svg><b>HIGH QUALITY</b><small>Maximum visual fidelity (8 GB+)</small></button>
+          <button type="button" class="btn sm primary" id="play-banner-btn">Configure</button>
+        </div>
+
+        <div class="facts-strip">
+          <div class="fact">
+            <span class="fact-k" data-i18n="fact_gpu">GPU</span>
+            <strong class="fact-v" id="fact-gpu">Detecting...</strong>
+            <span class="fact-s" id="fact-gpu-sub"></span>
+          </div>
+          <div class="fact">
+            <span class="fact-k" data-i18n="fact_cache">Shader Cache</span>
+            <strong class="fact-v" id="fact-cache">Checking...</strong>
+            <span class="fact-s" id="fact-cache-sub"></span>
+          </div>
+          <div class="fact">
+            <span class="fact-k" data-i18n="fact_runtimes">Runtimes</span>
+            <strong class="fact-v" id="fact-runtimes">Checking...</strong>
+            <span class="fact-s" id="fact-runtimes-sub"></span>
+          </div>
+          <div class="fact">
+            <span class="fact-k" data-i18n="fact_mods">Active Mods</span>
+            <strong class="fact-v" id="fact-mods">0</strong>
+            <span class="fact-s" id="fact-mods-sub"></span>
           </div>
         </div>
-      </div>
 
-      <div class="split">
-        <div class="col">
-          <div class="card">
-            <div class="card-head"><svg><use href="#i-monitor"/></svg>Display &amp; resolution</div>
-            <div class="res-row" data-group="resolution">
-              <button class="opt res" data-value="1280x720"><b>720p</b><small>1280 × 720</small><i></i></button>
-              <button class="opt res" data-value="1664x936"><b>936p</b><small>1664 × 936</small><i></i></button>
-              <button class="opt res" data-value="1920x1080"><b>1080p</b><small>1920 × 1080</small><i></i></button>
-            </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2 data-i18n="sec_vram_fit">Approx. VRAM fit</h2>
+            <span class="panel-note" id="play-fit-arch"></span>
           </div>
-          <div class="card">
-            <div class="card-head"><svg><use href="#i-sliders"/></svg>Advanced graphics</div>
-            <div class="adv">
-              <label>Upscaler</label>
-              <select id="sel-upscaler">
-                <option value="dlss">DLSS (INT8 Preset M)</option>
-                <option value="fsr">AMD FSR</option>
-                <option value="xess">Intel XeSS</option>
-                <option value="off">Off (native TAA)</option>
-              </select>
-              <label>FPS limit</label>
-              <div class="seg" data-group="frame_rate">
-                <button data-value="30">30</button><button data-value="40">40</button><button data-value="60">60</button>
+          <div id="play-fit-meter"></div>
+          <div id="play-fit-hint"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 data-i18n="sec_presets">Graphics presets</h2>
+            <span class="panel-note" id="rec-reason">Detecting hardware...</span>
+          </div>
+          <div class="preset-grid" id="preset-grid">
+            <button type="button" class="preset-card" data-preset="low">
+              <div class="preset-top">
+                <strong data-i18n="pre_low">Low VRAM</strong>
+                <span class="chip" data-rec-badge="low" hidden data-i18n="recommended">Recommended</span>
               </div>
-
-              <label>Upscaling quality</label>
-              <select id="sel-mode">
-                <option value="quality">Quality</option>
-                <option value="balanced">Balanced</option>
-                <option value="performance">Performance</option>
-                <option value="ultra performance">Ultra Performance</option>
-              </select>
-              <label>Display mode</label>
-              <div class="seg" data-group="display_mode">
-                <button data-value="borderless">Borderless</button><button data-value="windowed">Windowed</button>
+              <span class="preset-spec">720p · 2 levels down · Trimmed RT</span>
+              <span class="preset-desc" data-i18n="pre_low_desc">Maximum stability for 4-6 GB GPUs.</span>
+            </button>
+            <button type="button" class="preset-card" data-preset="balanced">
+              <div class="preset-top">
+                <strong data-i18n="pre_bal">Balanced 936p</strong>
+                <span class="chip" data-rec-badge="balanced" hidden data-i18n="recommended">Recommended</span>
               </div>
-
-              <label>Frame generation</label>
-              <div class="seg" data-group="frame_gen">
-                <button data-value="off">Off</button><button data-value="2x">2x (XeSS)</button>
+              <span class="preset-spec">936p · Full LOD 1.0 · HD Player</span>
+              <span class="preset-desc" data-i18n="pre_bal_desc">Classic 6-8 GB sweet spot with wide draw distance.</span>
+            </button>
+            <button type="button" class="preset-card" data-preset="lockdown1080">
+              <div class="preset-top">
+                <strong data-i18n="pre_1080">1080p Smart Trim</strong>
+                <span class="chip" data-rec-badge="lockdown1080" hidden data-i18n="recommended">Recommended</span>
               </div>
-              <label>Crowd density</label>
-              <select id="sel-crowd">
-                <option value="25%">25% (Best CPU FPS)</option>
-                <option value="50%">50% (Balanced)</option>
-                <option value="75%">75% (Lively)</option>
-                <option value="100%">100% (Default)</option>
-              </select>
+              <span class="preset-spec">1080p · Scale 0.44 · HD Face &lt;5.5 GB</span>
+              <span class="preset-desc" data-i18n="pre_1080_desc">Sharp 1080p &amp; HD character tuned strictly for 6 GB VRAM.</span>
+            </button>
+            <button type="button" class="preset-card" data-preset="high">
+              <div class="preset-top">
+                <strong data-i18n="pre_high">High Quality</strong>
+                <span class="chip" data-rec-badge="high" hidden data-i18n="recommended">Recommended</span>
+              </div>
+              <span class="preset-spec">1080p · Full textures · High shadows</span>
+              <span class="preset-desc" data-i18n="pre_high_desc">High fidelity shadows, reflections &amp; volumetrics (8 GB+).</span>
+            </button>
+          </div>
+        </div>
 
-              <label>Traffic density</label>
-              <select id="sel-traffic">
-                <option value="25%">25% (Best CPU FPS)</option>
-                <option value="50%">50% (Balanced)</option>
-                <option value="75%">75% (Lively)</option>
-                <option value="100%">100% (Default)</option>
-              </select>
-              <span class="hint" id="adv-hint"></span>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 data-i18n="sec_quick_gfx">Quick graphics</h2>
+              <button type="button" class="link-btn" id="btn-goto-settings" data-i18n="all_settings">All settings</button>
+            </div>
+            <div class="rows">
+              <div class="row">
+                <label for="q-res" data-i18n="lbl_resolution">Resolution</label>
+                <select id="q-res">
+                  <option value="1280x720">1280 x 720 (720p)</option>
+                  <option value="1664x936">1664 x 936 (936p)</option>
+                  <option value="1920x1080">1920 x 1080 (1080p)</option>
+                  <option value="2560x1440">2560 x 1440 (1440p)</option>
+                  <option value="3440x1440">3440 x 1440 (UWQHD)</option>
+                  <option value="3840x2160">3840 x 2160 (4K)</option>
+                </select>
+              </div>
+              <div class="row">
+                <label for="q-fps" data-i18n="lbl_fps_cap">FPS cap</label>
+                <div class="seg" data-lkey="frame_rate">
+                  <button type="button" data-val="30">30</button>
+                  <button type="button" data-val="40">40</button>
+                  <button type="button" data-val="60">60</button>
+                </div>
+              </div>
+              <div class="row">
+                <label for="q-up" data-i18n="lbl_upscaler">Upscaler</label>
+                <select id="q-up">
+                  <option value="dlss">NVIDIA DLSS</option>
+                  <option value="fsr">AMD FSR 3.1.6</option>
+                  <option value="xess">Intel XeSS 3.0.2</option>
+                  <option value="off">Off (Native TAA)</option>
+                </select>
+              </div>
+              <div class="row">
+                <label for="q-mode" data-i18n="lbl_up_mode">Upscaler mode</label>
+                <select id="q-mode">
+                  <option value="native">Native (100%)</option>
+                  <option value="ultra quality">Ultra Quality (77%)</option>
+                  <option value="quality">Quality (67%)</option>
+                  <option value="balanced">Balanced (58%)</option>
+                  <option value="performance">Performance (50% / 44% 6GB)</option>
+                  <option value="ultra performance">Ultra Performance (33%)</option>
+                </select>
+              </div>
+              <div class="row">
+                <label data-i18n="lbl_fg">Frame generation</label>
+                <div class="inline-pair">
+                  <div class="seg" data-lkey="frame_gen">
+                    <button type="button" data-val="off">Off</button>
+                    <button type="button" data-val="2x">2x</button>
+                    <button type="button" data-val="3x">3x</button>
+                    <button type="button" data-val="4x">4x</button>
+                  </div>
+                  <select id="q-fgen" aria-label="Frame generator">
+                    <option value="xess">XeSS FG</option>
+                    <option value="fsr">FSR FG</option>
+                    <option value="dlss">DLSS FG</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row">
+                <label for="q-tex" data-i18n="lbl_tex_detail">Texture detail</label>
+                <select id="q-tex" data-ini-key="texture_detail">
+                  <option value="full">Full (Default)</option>
+                  <option value="1 level down">1 level down (6 GB safe)</option>
+                  <option value="2 levels down">2 levels down (Low VRAM)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 data-i18n="sec_last_session">Last session</h2>
+              <button type="button" class="link-btn" id="btn-goto-logs" data-i18n="view_logs">View logs</button>
+            </div>
+            <div id="last-session-box" class="kv-list">
+              <div class="empty-inline">No recorded sessions yet.</div>
+            </div>
+            <div class="divider"></div>
+            <div class="hotkey-bar">
+              <span><kbd>F8</kbd> Menyoo</span>
+              <span><kbd>F9</kbd> Overlay</span>
+              <span><kbd>F10</kbd> Settings</span>
+              <span><kbd>F6</kbd> Waypoint TP</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================== SETTINGS -->
+      <section class="page" id="page-settings">
+        <div class="panel compact">
+          <div id="set-fit-meter"></div>
+        </div>
+
+        <div class="subbar">
+          <div class="subtabs" role="tablist">
+            <button type="button" class="subtab active" data-stab="picture" data-i18n="stab_picture">Picture &amp; Upscaling</button>
+            <button type="button" class="subtab" data-stab="hdrfx" data-i18n="stab_hdrfx">HDR &amp; FX</button>
+            <button type="button" class="subtab" data-stab="advanced" data-i18n="stab_advanced">Advanced Quality</button>
+            <button type="button" class="subtab" data-stab="launcher" data-i18n="stab_launcher">Engine &amp; Launcher</button>
+          </div>
+          <div class="search-box">
+            <svg><use href="#i-search"/></svg>
+            <input type="search" id="settings-search" placeholder="Filter settings..." aria-label="Filter settings">
+          </div>
+        </div>
+
+        <!-- Subtab: Picture & Upscaling -->
+        <div class="subpage active" id="stab-picture">
+          <div class="panel">
+            <div class="panel-head"><h2 data-i18n="grp_display">Display &amp; Profile</h2></div>
+            <div class="rows">
+              <div class="row" data-search="console profile series s x">
+                <div class="row-info">
+                  <label data-i18n="lbl_console">Console profile</label>
+                  <small data-i18n="desc_console">Series S uses lower base VRAM (~5.4 GB); Series X adds ~0.3 GB base.</small>
+                </div>
+                <div class="seg" data-lkey="console">
+                  <button type="button" data-val="series-s">Series S</button>
+                  <button type="button" data-val="series-x">Series X</button>
+                </div>
+              </div>
+              <div class="row" data-search="resolution output 720p 936p 1080p 1440p 4k">
+                <div class="row-info">
+                  <label for="s-res" data-i18n="lbl_resolution">Resolution</label>
+                  <small data-i18n="desc_resolution">Output window resolution passed at launch.</small>
+                </div>
+                <select id="s-res">
+                  <option value="1280x720">1280 x 720 (720p)</option>
+                  <option value="1664x936">1664 x 936 (936p)</option>
+                  <option value="1920x1080">1920 x 1080 (1080p)</option>
+                  <option value="2560x1440">2560 x 1440 (1440p)</option>
+                  <option value="3440x1440">3440 x 1440 (Ultrawide)</option>
+                  <option value="3840x2160">3840 x 2160 (4K)</option>
+                </select>
+              </div>
+              <div class="row" data-search="display mode borderless windowed fullscreen">
+                <div class="row-info">
+                  <label data-i18n="lbl_display_mode">Display mode</label>
+                  <small>Alt+Enter toggles borderless and windowed live in game.</small>
+                </div>
+                <div class="seg" data-lkey="display_mode">
+                  <button type="button" data-val="borderless">Borderless</button>
+                  <button type="button" data-val="windowed">Windowed</button>
+                </div>
+              </div>
+              <div class="row" data-search="frame rate fps limit cap">
+                <div class="row-info">
+                  <label data-i18n="lbl_fps_cap">FPS cap</label>
+                  <small>Base engine frame rate limit before Frame Generation.</small>
+                </div>
+                <div class="seg" data-lkey="frame_rate">
+                  <button type="button" data-val="20">20</button>
+                  <button type="button" data-val="30">30</button>
+                  <button type="button" data-val="40">40</button>
+                  <button type="button" data-val="60">60</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2 data-i18n="grp_upscaling">Upscaling, Frame Gen &amp; Latency</h2></div>
+            <div class="rows">
+              <div class="row" data-search="upscaler dlss fsr xess taa">
+                <div class="row-info">
+                  <label for="s-up" data-i18n="lbl_upscaler">Upscaler</label>
+                  <small>DLSS requires NVIDIA RTX; AMD/Intel auto-route to FSR or XeSS.</small>
+                </div>
+                <select id="s-up">
+                  <option value="dlss">NVIDIA DLSS</option>
+                  <option value="fsr">AMD FSR 3.1.6</option>
+                  <option value="xess">Intel XeSS 3.0.2</option>
+                  <option value="off">Off (Native TAA)</option>
+                </select>
+              </div>
+              <div class="row" data-search="upscaler mode quality balanced performance native">
+                <div class="row-info">
+                  <label for="s-mode" data-i18n="lbl_up_mode">Upscaler mode</label>
+                  <small id="s-mode-note">On 6 GB 1080p, Performance activates 0.44 Smart Lockdown (~220 MB saved).</small>
+                </div>
+                <select id="s-mode">
+                  <option value="native">Native (100%)</option>
+                  <option value="ultra quality">Ultra Quality (77%)</option>
+                  <option value="quality">Quality (67%)</option>
+                  <option value="balanced">Balanced (58%)</option>
+                  <option value="performance">Performance (50% / 44% 6GB)</option>
+                  <option value="ultra performance">Ultra Performance (33%)</option>
+                </select>
+              </div>
+              <div class="row" data-search="sharpening sharpness rcas cas">
+                <div class="row-info">
+                  <label for="s-sharp">Upscaler sharpening</label>
+                  <small>Post-upscale sharpening strength written to settings.ini (0.50-0.65 recommended for 1080p).</small>
+                </div>
+                <div class="slider-wrap">
+                  <input type="range" id="s-sharp" min="0" max="1" step="0.05" value="0.65" data-ini-range="upscaler_sharpening">
+                  <span class="mono-val" id="s-sharp-val">0.65</span>
+                </div>
+              </div>
+              <div class="row" data-search="dlss int8 accelerator sm86 preset m l ampere turing">
+                <div class="row-info">
+                  <label for="s-dlss-int8">DLSS INT8 accelerator</label>
+                  <small>Fast INT8 Transformer Preset M for RTX 20/30 cards. Keep Off on RTX 40/50.</small>
+                </div>
+                <select id="s-dlss-int8">
+                  <option value="m-perf">Preset M (Perf INT8, RTX 20/30)</option>
+                  <option value="m-int8">Preset M (Full INT8)</option>
+                  <option value="l-perf">Preset L (Perf INT8)</option>
+                  <option value="off">Off (Standard DLSS)</option>
+                </select>
+              </div>
+              <div class="row" data-search="dlss preset k m l j">
+                <div class="row-info">
+                  <label for="s-dlss-preset">DLSS SR preset</label>
+                  <small>Used when DLSS INT8 is Off. Preset K is lightest on Turing/Ampere.</small>
+                </div>
+                <select id="s-dlss-preset">
+                  <option value="default">Default (Preset K)</option>
+                  <option value="K">Preset K</option>
+                  <option value="M">Preset M (Heavy on Ampere)</option>
+                  <option value="L">Preset L (Heavy on Ampere)</option>
+                  <option value="J">Preset J</option>
+                </select>
+              </div>
+              <div class="row" data-search="frame generation fg 2x 3x 4x xess fsr dlss">
+                <div class="row-info">
+                  <label data-i18n="lbl_fg">Frame generation</label>
+                  <small id="s-fg-note">XeSS FG caps at 2x on NVIDIA/AMD (3x/4x require Intel Arc or DLSS MFG).</small>
+                </div>
+                <div class="inline-pair">
+                  <div class="seg" data-lkey="frame_gen">
+                    <button type="button" data-val="off">Off</button>
+                    <button type="button" data-val="2x">2x</button>
+                    <button type="button" data-val="3x">3x</button>
+                    <button type="button" data-val="4x">4x</button>
+                  </div>
+                  <select id="s-fgen" aria-label="Frame generator">
+                    <option value="xess">XeSS FG</option>
+                    <option value="fsr">FSR FG</option>
+                    <option value="dlss">DLSS FG</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row" data-search="reflex low latency boost">
+                <div class="row-info">
+                  <label for="s-reflex">NVIDIA Reflex</label>
+                  <small>Lowers render queue latency (written to settings.ini).</small>
+                </div>
+                <select id="s-reflex" data-ini-key="reflex">
+                  <option value="boost">On + Boost</option>
+                  <option value="on">On</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+              <div class="row" data-search="frame warp reflex 2 latewarp latency">
+                <div class="row-info">
+                  <label for="s-fw">Reflex 2 Frame Warp <span class="badge warn">Experimental</span></label>
+                  <small>Warps latest camera look before scanout. Needs DLSSLATEWARP runtime (+0.25 GB VRAM).</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="s-fw"><span></span></label>
+              </div>
+              <div class="row" data-search="frame warp reach degrees angle">
+                <div class="row-info">
+                  <label for="s-fw-reach">Frame Warp reach</label>
+                  <small>Maximum warp angle in degrees when Frame Warp is On.</small>
+                </div>
+                <select id="s-fw-reach" data-ini-key="frame_warp_reach">
+                  <option value="default">Default (1.9 deg)</option>
+                  <option value="1.0">1.0 deg (Subtle)</option>
+                  <option value="1.5">1.5 deg</option>
+                  <option value="1.9">1.9 deg</option>
+                  <option value="2.5">2.5 deg</option>
+                  <option value="3.0">3.0 deg</option>
+                  <option value="4.0">4.0 deg (Wide)</option>
+                </select>
+              </div>
+              <div class="row" data-search="ray reconstruction dlss rr denoiser">
+                <div class="row-info">
+                  <label for="s-rr">DLSS Ray Reconstruction <span class="badge warn">+0.9 GB</span></label>
+                  <small>Replaces GI/reflection denoisers. Needs DLSSRR runtime and 8 GB+ VRAM.</small>
+                </div>
+                <select id="s-rr" data-ini-key="ray_reconstruction">
+                  <option value="off">Off</option>
+                  <option value="on">On</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2 data-i18n="grp_world">Textures &amp; World Density</h2></div>
+            <div class="rows">
+              <div class="row" data-search="texture detail mip drop vram">
+                <div class="row-info">
+                  <label for="s-tex" data-i18n="lbl_tex_detail">Texture detail</label>
+                  <small>Drops streamed mip levels globally to prevent VRAM overflow on 6 GB cards.</small>
+                </div>
+                <select id="s-tex" data-ini-key="texture_detail">
+                  <option value="full">Full (8 GB+ VRAM)</option>
+                  <option value="1 level down">1 level down (6 GB recommended)</option>
+                  <option value="2 levels down">2 levels down (4-6 GB safe)</option>
+                </select>
+              </div>
+              <div class="row" data-search="crowd density pedestrians npc cpu">
+                <div class="row-info">
+                  <label for="s-crowd">Crowd density</label>
+                  <small>Ambient pedestrian count. 25% cuts CPU draw-call load in Vice City.</small>
+                </div>
+                <select id="s-crowd">
+                  <option value="0%">0% (Empty)</option>
+                  <option value="25%">25% (Best CPU FPS)</option>
+                  <option value="50%">50% (Balanced)</option>
+                  <option value="75%">75% (Lively)</option>
+                  <option value="100%">100% (Default)</option>
+                </select>
+              </div>
+              <div class="row" data-search="traffic density vehicles cars cpu">
+                <div class="row-info">
+                  <label for="s-traffic">Traffic density</label>
+                  <small>Road and parked vehicle density multiplier.</small>
+                </div>
+                <select id="s-traffic">
+                  <option value="0%">0% (Empty)</option>
+                  <option value="25%">25% (Best CPU FPS)</option>
+                  <option value="50%">50% (Balanced)</option>
+                  <option value="75%">75% (Lively)</option>
+                  <option value="100%">100% (Default)</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="card session">
-          <div class="card-head"><svg><use href="#i-db"/></svg>Game status</div>
-          <div class="kv"><span>Shader cache</span><b id="st-cache">…</b></div>
-          <div class="cache-bar"><div id="st-cache-bar"></div></div>
-          <div class="kv"><span>Game folder</span><b id="st-game" class="path">…</b></div>
-          <div class="kv"><span>Engine</span><b id="st-engine">…</b></div>
-          <div class="divider"></div>
-          <div class="card-sub"><svg><use href="#i-clock"/></svg>Last session</div>
-          <div class="kv"><span>Played</span><b id="ls-when">-</b></div>
-          <div class="kv"><span>Duration</span><b id="ls-dur">-</b></div>
-          <div class="kv"><span>Peak VRAM</span><b id="ls-vram">-</b></div>
-          <div class="kv"><span>Peak GPU temp</span><b id="ls-temp">-</b></div>
-          <div class="kv"><span>Exit</span><b id="ls-exit">-</b></div>
-        </div>
-      </div>
+        <!-- Subtab: HDR & FX -->
+        <div class="subpage" id="stab-hdrfx">
+          <div class="panel">
+            <div class="panel-head"><h2>Overlay, Alerts &amp; Fixes</h2></div>
+            <div class="rows">
+              <div class="row" data-search="perf overlay f9 hud simple full">
+                <div class="row-info">
+                  <label for="fx-overlay">F9 performance overlay</label>
+                  <small>Initial overlay mode on launch (F9 toggles live in game).</small>
+                </div>
+                <select id="fx-overlay">
+                  <option value="simple">Simple (Compact FPS pill)</option>
+                  <option value="full">Full (Detailed VRAM/CPU graphs)</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+              <div class="row" data-search="panel scale overlay size font">
+                <div class="row-info">
+                  <label for="fx-pscale">Overlay scale</label>
+                  <small>Resize the F9 overlay and F10 menu text.</small>
+                </div>
+                <select id="fx-pscale" data-ini-key="panel_scale">
+                  <option value="default">Default (100%)</option>
+                  <option value="75%">75%</option>
+                  <option value="100%">100%</option>
+                  <option value="125%">125%</option>
+                  <option value="150%">150%</option>
+                  <option value="200%">200%</option>
+                </select>
+              </div>
+              <div class="row" data-search="perf alerts vram warning banner">
+                <div class="row-info">
+                  <label for="fx-alerts">Performance alerts</label>
+                  <small>Controls the VRAM Nearly Full / Shader Compiling top banner (F11 hides live).</small>
+                </div>
+                <select id="fx-alerts" data-ini-key="perf_alerts">
+                  <option value="off">Off (Hidden)</option>
+                  <option value="auto">Auto (Warn when bottlenecked)</option>
+                  <option value="always">Always (Show limiter bar)</option>
+                </select>
+              </div>
+              <div class="row" data-search="rain fix weather glitch">
+                <div class="row-info">
+                  <label for="fx-rain">Rain Fix</label>
+                  <small>Fixes free-roam rain rendering artifacts while preserving cutscene rain.</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="fx-rain"><span></span></label>
+              </div>
+            </div>
+          </div>
 
-      <div class="foot-note"><svg><use href="#i-info"/></svg>Settings are applied before launch &bull; Zero-visual-loss VODKA v0.7.6 turbo enabled &bull; Hotkeys in game: F7/F8 Menyoo, F9 overlay, F10 menu, F11 alerts</div>
-    </section>
+          <div class="panel">
+            <div class="panel-head"><h2>Camera &amp; Screen Effects</h2></div>
+            <div class="rows">
+              <div class="row" data-search="first person camera fpv">
+                <div class="row-info"><label for="fx-fp">First-person camera</label><small>Enable experimental first-person camera mode.</small></div>
+                <select id="fx-fp" data-ini-key="first_person"><option value="off">Off</option><option value="on">On</option></select>
+              </div>
+              <div class="row" data-search="first person fov field of view">
+                <div class="row-info"><label for="fx-fov">First-person FOV</label><small>Horizontal field of view in degrees when first-person is active.</small></div>
+                <select id="fx-fov" data-ini-key="first_person_fov">
+                  <option value="default">Game Default</option>
+                  <option value="70">70 deg</option><option value="80">80 deg</option>
+                  <option value="90">90 deg</option><option value="100">100 deg</option><option value="110">110 deg</option>
+                </select>
+              </div>
+              <div class="row" data-search="motion blur">
+                <div class="row-info"><label for="fx-mb">Motion blur</label><small>Camera and object motion blur.</small></div>
+                <select id="fx-mb" data-ini-key="motion_blur"><option value="off">Off</option><option value="on">On</option></select>
+              </div>
+              <div class="row" data-search="depth of field dof">
+                <div class="row-info"><label for="fx-dof">Depth of field</label><small>Background blur during cutscenes and aiming.</small></div>
+                <select id="fx-dof" data-ini-key="depth_of_field"><option value="default">Game Default</option><option value="on">On</option><option value="off">Off</option></select>
+              </div>
+              <div class="row" data-search="vignette">
+                <div class="row-info"><label for="fx-vig">Vignette</label><small>Edge darkening around screen corners.</small></div>
+                <select id="fx-vig" data-ini-key="vignette"><option value="off">Off</option><option value="on">On</option></select>
+              </div>
+              <div class="row" data-search="aim vignette">
+                <div class="row-info"><label for="fx-avig">Aim vignette</label><small>Edge darkening while aiming weapons.</small></div>
+                <select id="fx-avig" data-ini-key="aim_vignette"><option value="off">Off</option><option value="on">On</option></select>
+              </div>
+              <div class="row" data-search="dark edges">
+                <div class="row-info"><label for="fx-de">Dark edges</label><small>Secondary screen border darkening pass.</small></div>
+                <select id="fx-de" data-ini-key="dark_edges"><option value="off">Off</option><option value="on">On</option></select>
+              </div>
+              <div class="row" data-search="heat haze">
+                <div class="row-info"><label for="fx-hh">Heat haze</label><small>Atmospheric shimmer distortion.</small></div>
+                <select id="fx-hh" data-ini-key="heat_haze"><option value="off">Off</option><option value="on">On</option></select>
+              </div>
+            </div>
+          </div>
 
-    <!-- ============================== BACKUP -->
-    <section class="page" id="page-backup">
-      <div class="page-head">
-        <div>
-          <h2>Backup &amp; Restore</h2>
-          <p>Saves, profile storage, settings.ini and launcher settings are copied into <code>backups\</code> next to the launcher.</p>
+          <div class="panel">
+            <div class="panel-head"><h2>HDR10 Output</h2></div>
+            <div class="rows">
+              <div class="row" data-search="hdr hdr10 display">
+                <div class="row-info"><label for="fx-hdr">HDR10 output</label><small>Requires Windows HDR enabled on an HDR-capable monitor.</small></div>
+                <select id="fx-hdr" data-ini-key="hdr"><option value="default">Default (Off)</option><option value="off">Off (SDR)</option><option value="on">On (HDR10)</option></select>
+              </div>
+              <div class="row" data-search="hdr paper white hud nits">
+                <div class="row-info"><label for="fx-hdr-pw">HDR HUD paper white (nits)</label><small>Brightness of menus and overlays in HDR10.</small></div>
+                <select id="fx-hdr-pw" data-ini-key="hdr_paper_white">
+                  <option value="default">Default</option>
+                  <option value="150">150 nits</option><option value="200">200 nits</option>
+                  <option value="250">250 nits</option><option value="300">300 nits</option><option value="400">400 nits</option>
+                </select>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="row-btns">
-          <button class="btn ghost" id="bk-open"><svg><use href="#i-folder"/></svg>Open folder</button>
-          <button class="btn primary" id="bk-create"><svg><use href="#i-plus"/></svg>Create backup</button>
-        </div>
-      </div>
-      <div class="card">
-        <div id="bk-list" class="bk-list"></div>
-      </div>
-      <div class="foot-note"><svg><use href="#i-info"/></svg>Restoring first makes an automatic "pre-restore" backup of your current saves, so nothing is lost.</div>
-    </section>
 
-    <!-- ============================== SETTINGS -->
-    <section class="page" id="page-settings">
-      <div class="page-head">
-        <div>
-          <h2>Settings</h2>
-          <p>Where the game lives and how the launcher behaves.</p>
+        <!-- Subtab: Advanced Quality ([untested]) -->
+        <div class="subpage" id="stab-advanced">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Character, LOD &amp; Texture Streaming <span class="badge">[untested]</span></h2>
+              <button type="button" class="link-btn" id="btn-reapply-preset">Reset to active preset</button>
+            </div>
+            <div class="rows">
+              <div class="row" data-search="ped character face texture quality jason lucia hd">
+                <div class="row-info"><label for="u-ped">Character / Ped max texture</label><small>Keep High for sharp Jason &amp; Lucia face/skin detail.</small></div>
+                <select id="u-ped" data-ini-key="ped_max_texture_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High (HD Face)</option></select>
+              </div>
+              <div class="row" data-search="subsurface scattering sss skin face">
+                <div class="row-info"><label for="u-sss">Subsurface scattering (skin)</label><small>Natural light scattering on character faces.</small></div>
+                <select id="u-sss" data-ini-key="subsurface_scatter_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+              </div>
+              <div class="row" data-search="vehicle max texture quality cars">
+                <div class="row-info"><label for="u-veh">Vehicle max texture</label><small>Medium keeps car paint sharp without overflowing 6 GB VRAM.</small></div>
+                <select id="u-veh" data-ini-key="vehicle_max_texture_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+              </div>
+              <div class="row" data-search="weapon max texture quality">
+                <div class="row-info"><label for="u-weap">Weapon max texture</label><small>High keeps close-up weapons crisp with tiny VRAM cost.</small></div>
+                <select id="u-weap" data-ini-key="weapon_max_texture_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+              </div>
+              <div class="row" data-search="vrs variable rate shading fps">
+                <div class="row-info"><label for="u-vrs">Variable-rate shading (VRS)</label><small>On boosts GPU FPS (+10-18% on Ampere/Ada). Turn Off if steam/smoke looks blocky.</small></div>
+                <select id="u-vrs" data-ini-key="vrs_enabled"><option value="on">On (Faster FPS)</option><option value="off">Off (Cleaner steam/fog)</option></select>
+              </div>
+              <div class="row" data-search="lod scale draw distance object detail">
+                <div class="row-info"><label for="u-lod">Object draw distance (lod_scale)</label><small>0.75 saves VRAM in Downtown; 1.0 matches console draw distance.</small></div>
+                <select id="u-lod" data-ini-key="lod_scale"><option value="0.5">0.50</option><option value="0.75">0.75</option><option value="1">1.00 (Full)</option><option value="1.5">1.50</option></select>
+              </div>
+              <div class="row" data-search="tex lod buildings objects streaming">
+                <div class="row-info"><label for="u-tex-bld">Building texture distance</label><small>Lower values (0.5) trim distant skyscraper mip allocations on 6 GB GPUs.</small></div>
+                <select id="u-tex-bld" data-ini-key="tex_lod_scale_buildings"><option value="0.25">0.25</option><option value="0.5">0.50 (6 GB trim)</option><option value="0.75">0.75</option><option value="1">1.00</option></select>
+              </div>
+              <div class="row" data-search="tex lod objects props">
+                <div class="row-info"><label for="u-tex-obj">Object texture distance</label><small>Controls mip distance for street props and world objects.</small></div>
+                <select id="u-tex-obj" data-ini-key="tex_lod_scale_objects"><option value="0.25">0.25</option><option value="0.5">0.50 (6 GB trim)</option><option value="0.75">0.75</option><option value="1">1.00</option></select>
+              </div>
+              <div class="row" data-search="manual mip bias sharpness negative">
+                <div class="row-info"><label for="u-mip">Manual mip bias</label><small>-0.5 sharpens near textures under DLSS Performance.</small></div>
+                <select id="u-mip" data-ini-key="manual_mip_bias"><option value="-1">-1.0 (Very sharp)</option><option value="-0.5">-0.5 (Sharp)</option><option value="0">0.0 (Default)</option><option value="0.5">0.5 (Softer)</option></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Shadows, Reflections &amp; Volumetrics <span class="badge">[untested]</span></h2></div>
+            <div class="rows">
+              <div class="row" data-search="reflection quality mirror">
+                <div class="row-info"><label for="u-refl">Reflection quality</label><small>Low recommended on 6 GB; High needs 8 GB+ VRAM.</small></div>
+                <select id="u-refl" data-ini-key="reflection_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+              </div>
+              <div class="row" data-search="mirror quality reflection">
+                <div class="row-info"><label for="u-mir">Mirror quality</label><small>Indoor mirror reflection detail.</small></div>
+                <select id="u-mir" data-ini-key="mirror_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+              </div>
+              <div class="row" data-search="volumetrics fog smoke clouds quality">
+                <div class="row-info"><label for="u-vol">Volumetrics quality</label><small>Fog, light shafts, and shower steam quality.</small></div>
+                <select id="u-vol" data-ini-key="volumetrics_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+              </div>
+              <div class="row" data-search="rt local shadows ray tracing">
+                <div class="row-info"><label for="u-rt">RT local shadows</label><small>Ray-traced local light shadows.</small></div>
+                <select id="u-rt" data-ini-key="rt_local_shadows"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+              </div>
+              <div class="row" data-search="local shadow quality">
+                <div class="row-info"><label for="u-lsh">Local shadow quality</label><small>Rasterized local lamp shadows.</small></div>
+                <select id="u-lsh" data-ini-key="local_shadow_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+              </div>
+              <div class="row" data-search="hair simulation quality budget">
+                <div class="row-info"><label for="u-hair">Hair simulation quality</label><small>Strand physics quality on main characters.</small></div>
+                <select id="u-hair" data-ini-key="hair_simulation_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+              </div>
+              <div class="row" data-search="water reflection ssr">
+                <div class="row-info"><label for="u-water">Water SSR reflections</label><small>Screen-space reflections on ocean and pools.</small></div>
+                <select id="u-water" data-ini-key="water_reflection_ssr"><option value="off">Off</option><option value="on">On</option></select>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><svg><use href="#i-folder"/></svg>Game folder</div>
-        <p class="muted">The folder that contains <code>game_scarlett_master.exe</code>. Saved in <code>game-path.txt</code>.</p>
-        <div class="path-row">
-          <div class="path-box" id="set-game">Not set</div>
-          <button class="btn primary" id="set-pick">Change…</button>
-          <button class="btn ghost" id="set-open-game">Open</button>
+
+        <!-- Subtab: Engine & Launcher -->
+        <div class="subpage" id="stab-launcher">
+          <div class="panel">
+            <div class="panel-head"><h2>Engine Turbo &amp; Controller</h2></div>
+            <div class="rows">
+              <div class="row" data-search="engine turbo boost tex at cache barriers detile">
+                <div class="row-info">
+                  <label for="l-boost">VODKA v0.7.6 Engine Turbo</label>
+                  <small>Enables TexAtCache, Scoped Barriers, Batch Detile, PSO Prebind, and Drawn-Pipeline Replay (zero visual loss).</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="l-boost"><span></span></label>
+              </div>
+              <div class="row" data-search="high priority 1ms frame timer jitter">
+                <div class="row-info">
+                  <label for="l-prio">High Process Priority &amp; 1 ms Timer</label>
+                  <small>Sets AboveNormal CPU priority and 1 ms Windows timer for steadier 1% low FPS.</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="l-prio"><span></span></label>
+              </div>
+              <div class="row" data-search="skip cleanup background apps discord steam">
+                <div class="row-info">
+                  <label for="l-skipclean">Skip background VRAM cleanup</label>
+                  <small>Keep OFF to automatically close idle VRAM hogs (Edge, Steam, Discord) on launch. Chrome is always preserved.</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="l-skipclean"><span></span></label>
+              </div>
+              <div class="row" data-search="prompts playstation xbox controller buttons">
+                <div class="row-info">
+                  <label for="l-prompts">Controller button prompts</label>
+                  <small>In-game button icons shown for DualShock/DualSense or Xbox controllers.</small>
+                </div>
+                <select id="l-prompts">
+                  <option value="playstation">PlayStation</option>
+                  <option value="xbox">Xbox</option>
+                  <option value="auto">Auto-detect</option>
+                </select>
+              </div>
+              <div class="row" data-search="dualsense adaptive triggers ps5 bluetooth">
+                <div class="row-info">
+                  <label for="l-dstrig">DualSense adaptive triggers</label>
+                  <small>Keep OFF for rock-solid PS4/PS5 Bluetooth stability.</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="l-dstrig"><span></span></label>
+              </div>
+              <div class="row" data-search="close launcher on launch">
+                <div class="row-info">
+                  <label for="l-close">Close launcher after game starts</label>
+                  <small>Frees WebView2 RAM/VRAM immediately when SeFruitProject launches.</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="l-close"><span></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Appearance &amp; Language</h2></div>
+            <div class="rows">
+              <div class="row" data-search="theme palette ember obsidian sefruit zinc paper dark light">
+                <div class="row-info">
+                  <label>Theme palette</label>
+                  <small>Switch instantly across all 5 calibrated color systems (including Paper light mode).</small>
+                </div>
+                <div class="theme-chips" id="theme-chips">
+                  <button type="button" class="theme-chip" data-theme-pick="ember"><i style="background:#0c0b0a;border-color:#f97316"></i>Ember</button>
+                  <button type="button" class="theme-chip" data-theme-pick="obsidian"><i style="background:#0c0c0c;border-color:#f5f5f5"></i>Obsidian</button>
+                  <button type="button" class="theme-chip" data-theme-pick="sefruit"><i style="background:#110d14;border-color:#ec4899"></i>SeFruit</button>
+                  <button type="button" class="theme-chip" data-theme-pick="zinc"><i style="background:#18181b;border-color:#a1a1aa"></i>Zinc</button>
+                  <button type="button" class="theme-chip" data-theme-pick="paper"><i style="background:#f7f6f3;border-color:#141413"></i>Paper</button>
+                </div>
+              </div>
+              <div class="row" data-search="language bahasa indonesia english">
+                <div class="row-info">
+                  <label>Language</label>
+                  <small>Switch launcher navigation and labels between Bahasa Indonesia and English.</small>
+                </div>
+                <div class="seg" data-lkey="lang">
+                  <button type="button" data-val="id">Bahasa Indonesia</button>
+                  <button type="button" data-val="en">English</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><svg><use href="#i-sliders"/></svg>Performance &amp; Engine Boost (Zero Visual Loss)</div>
-        <label class="switch-row">
-          <input type="checkbox" id="set-boost">
-          <span class="switch"></span>
-          <span><b>VODKA v0.7.6 Engine Turbo</b> — PIX CPU prep overhaul, DXCache warm-map, largest-first translation, scoped barriers &amp; batched GPU detile</span>
-        </label>
-        <label class="switch-row">
-          <input type="checkbox" id="set-priority">
-          <span class="switch"></span>
-          <span><b>High Process Priority &amp; 1ms Frame Timer</b> — Reduces Windows scheduler jitter for smoother 1% low FPS</span>
-        </label>
-        <label class="switch-row">
-          <input type="checkbox" id="set-framewarp">
-          <span class="switch"></span>
-          <span id="lbl-framewarp"><b>NVIDIA Reflex 2 Frame Warp (Experimental)</b> — Cuts camera input latency (requires <code>nvngx_latewarp.dll</code> in <code>dlss\</code>)</span>
-        </label>
-        <label class="switch-row">
-          <input type="checkbox" id="set-dstriggers">
-          <span class="switch"></span>
-          <span><b>DualSense Adaptive Triggers</b> — Keep OFF for standard PS4/PS5 Bluetooth controller stability</span>
-        </label>
-      </div>
-      <div class="card">
-        <div class="card-head"><svg><use href="#i-gear"/></svg>Launcher</div>
-        <label class="switch-row">
-          <input type="checkbox" id="set-close">
-          <span class="switch"></span>
-          <span>Close the launcher after the game starts</span>
-        </label>
-        <div class="path-row">
-          <div class="path-box" id="set-root">…</div>
-          <button class="btn ghost" id="set-open-root">Install folder</button>
-          <button class="btn ghost" id="set-open-logs">Session logs</button>
+      </section>
+
+      <!-- ================================================== MODS -->
+      <section class="page" id="page-mods">
+        <div class="toolbar">
+          <div class="toolbar-meta" id="mods-summary">Scanning mods folder...</div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn ghost" id="mods-refresh"><svg><use href="#i-refresh"/></svg><span data-i18n="refresh">Refresh</span></button>
+            <button type="button" class="btn ghost" id="mods-open"><svg><use href="#i-folder"/></svg><span data-i18n="open_folder">Open folder</span></button>
+            <button type="button" class="btn primary" id="mods-add"><svg><use href="#i-plus"/></svg><span data-i18n="add_mod">Add mod</span></button>
+          </div>
         </div>
+        <div class="panel">
+          <div id="mods-list" class="item-list">
+            <div class="empty-state">Loading mods...</div>
+          </div>
+        </div>
+        <p class="foot-hint">Mods in <code>mods\</code> load automatically on launch. Disabling renames the file to <code>.disabled</code> without deleting it.</p>
+      </section>
+
+      <!-- ================================================== SAVES -->
+      <section class="page" id="page-saves">
+        <div class="toolbar">
+          <div class="toolbar-meta">Snapshots of <code>data\7952987A\saves</code>, <code>storage</code>, <code>settings.ini</code>, and launcher config.</div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn ghost" id="bk-open"><svg><use href="#i-folder"/></svg><span data-i18n="open_folder">Open folder</span></button>
+            <button type="button" class="btn primary" id="bk-create"><svg><use href="#i-plus"/></svg><span data-i18n="create_backup">Create backup</span></button>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="bk-list" class="item-list">
+            <div class="empty-state">Loading backups...</div>
+          </div>
+        </div>
+        <p class="foot-hint">Restoring automatically creates a <code>pre-restore</code> safety backup of your current saves first.</p>
+      </section>
+
+      <!-- ================================================== SYSTEM -->
+      <section class="page" id="page-system">
+        <div class="panel">
+          <div class="panel-head"><h2>Game &amp; Install Folders</h2></div>
+          <div class="rows">
+            <div class="row">
+              <div class="row-info">
+                <label>Game folder (<code>game_scarlett_master.exe</code>)</label>
+                <small class="mono-path" id="sys-game-path">Not set</small>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" class="btn sm primary" id="sys-pick-game">Choose folder</button>
+                <button type="button" class="btn sm ghost" id="sys-open-game">Open</button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info">
+                <label>SeFruitProject install directory</label>
+                <small class="mono-path" id="sys-root-path">...</small>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" class="btn sm ghost" id="sys-open-root">Install</button>
+                <button type="button" class="btn sm ghost" id="sys-open-data">Data</button>
+                <button type="button" class="btn sm ghost" id="sys-open-cache">Cache</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Hardware &amp; Diagnostics</h2>
+            <button type="button" class="btn sm ghost" id="btn-copy-diag"><svg><use href="#i-copy"/></svg>Copy diagnostics</button>
+          </div>
+          <div class="hw-table" id="sys-hw-table">
+            <div class="hw-cell"><span>CPU</span><strong id="hw-cpu">...</strong><small id="hw-cpu-s"></small></div>
+            <div class="hw-cell"><span>GPU</span><strong id="hw-gpu">...</strong><small id="hw-gpu-s"></small></div>
+            <div class="hw-cell"><span>Memory</span><strong id="hw-ram">...</strong><small id="hw-ram-s"></small></div>
+            <div class="hw-cell"><span>Operating System</span><strong id="hw-os">...</strong><small id="hw-os-s"></small></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Official Runtimes (SHA-256 Verified)</h2>
+            <div class="toolbar-actions">
+              <button type="button" class="btn sm ghost" id="rt-nvprofile">Apply NVProfile</button>
+              <button type="button" class="btn sm primary" id="rt-install-missing"><svg><use href="#i-download"/></svg>Install missing</button>
+            </div>
+          </div>
+          <div id="rt-list" class="item-list">
+            <div class="empty-state">Checking installed runtimes...</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Shader &amp; Pipeline Cache</h2></div>
+          <div class="rows">
+            <div class="row">
+              <div class="row-info">
+                <label id="sys-cache-label">Checking cache...</label>
+                <small id="sys-cache-detail">Warm cache (&gt;= 2,000 pipelines) activates Fast Boot automatically.</small>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" class="btn sm ghost" id="sys-cache-refresh">Recheck</button>
+                <button type="button" class="btn sm danger" id="sys-cache-clear">Clear cache</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================== LOGS -->
+      <section class="page" id="page-logs">
+        <div class="toolbar">
+          <div class="toolbar-actions">
+            <select id="log-select" aria-label="Select log file"></select>
+            <div class="seg" id="log-filter-seg">
+              <button type="button" class="active" data-lflt="all">All</button>
+              <button type="button" data-lflt="warn">Warn/Err</button>
+              <button type="button" data-lflt="perf">VRAM/FPS</button>
+            </div>
+            <input type="search" id="log-search" class="log-search" placeholder="Search log..." aria-label="Search log">
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn sm ghost" id="log-refresh"><svg><use href="#i-refresh"/></svg>Refresh</button>
+            <button type="button" class="btn sm ghost" id="log-copy"><svg><use href="#i-copy"/></svg>Copy</button>
+            <button type="button" class="btn sm ghost" id="log-open"><svg><use href="#i-folder"/></svg>Folder</button>
+          </div>
+        </div>
+        <div class="log-box">
+          <pre id="log-view">Select a log file to inspect.</pre>
+        </div>
+      </section>
+    </main>
+
+    <!-- Persistent Bottom Action Bar -->
+    <footer class="actionbar">
+      <div class="ab-summary">
+        <strong id="ab-profile">1920x1080 · DLSS Performance</strong>
+        <span id="ab-fit">Calculating VRAM fit...</span>
       </div>
-      <div class="card">
-        <div class="card-head"><svg><use href="#i-info"/></svg>About</div>
-        <p class="muted">SeFruitProject Launcher <span id="about-ver"></span>. Starts the game through <code>run-sefruit.ps1</code>, so runtime downloads, cache detection, background cleanup and telemetry keep working exactly as before.
-        Built on VODKA (skuza-oss) with LarpCity Neo patches. Source: github.com/Viannh/SeFruitProject</p>
+      <div class="ab-buttons">
+        <button type="button" class="btn danger" id="stop-btn" hidden><svg><use href="#i-stop"/></svg><span data-i18n="stop_game">Stop</span></button>
+        <button type="button" class="btn play-cta" id="launch-btn"><svg><use href="#i-play"/></svg><span id="launch-text" data-i18n="launch_game">Play</span></button>
       </div>
-    </section>
-  </main>
+    </footer>
+  </div>
 </div>
 
-<div class="toast" id="toast"></div>
-<div class="modal-bg" id="modal">
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-bg" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="modal">
     <h3 id="modal-title"></h3>
     <p id="modal-text"></p>
-    <div class="row-btns">
-      <button class="btn ghost" id="modal-no">Cancel</button>
-      <button class="btn primary" id="modal-yes">Confirm</button>
+    <div class="toolbar-actions right">
+      <button type="button" class="btn ghost" id="modal-no">Cancel</button>
+      <button type="button" class="btn primary" id="modal-yes">Confirm</button>
     </div>
   </div>
 </div>
