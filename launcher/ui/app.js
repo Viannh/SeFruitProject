@@ -602,6 +602,11 @@ function renderAllSettings() {
   $("l-skipclean").checked = !!s.skip_cleanup;
   $("l-prompts").value = s.prompts;
   $("l-dstrig").checked = !!s.ds_triggers;
+  $("l-dsspk").checked = !!s.ds_speaker;
+  $("l-grace").checked = !!s.pipeline_grace;
+  $("l-resprio").checked = !!s.residency_priority;
+  $("l-ramtrim").checked = !!s.ram_trim;
+  $("l-audioms").value = s.audio_device_ms || "40";
   $("l-close").checked = !!s.close_on_launch;
 
   // Disable NVIDIA-only options cleanly on AMD/Intel GPUs
@@ -672,6 +677,7 @@ bindLauncherSelect("s-crowd", "crowd_density");
 bindLauncherSelect("s-traffic", "traffic_density");
 bindLauncherSelect("fx-overlay", "perf_overlay");
 bindLauncherSelect("l-prompts", "prompts");
+bindLauncherSelect("l-audioms", "audio_device_ms");
 
 function bindLauncherCheck(id, key) {
   $(id).onchange = (e) => {
@@ -686,6 +692,10 @@ bindLauncherCheck("l-boost", "engine_boost");
 bindLauncherCheck("l-prio", "high_priority");
 bindLauncherCheck("l-skipclean", "skip_cleanup");
 bindLauncherCheck("l-dstrig", "ds_triggers");
+bindLauncherCheck("l-dsspk", "ds_speaker");
+bindLauncherCheck("l-grace", "pipeline_grace");
+bindLauncherCheck("l-resprio", "residency_priority");
+bindLauncherCheck("l-ramtrim", "ram_trim");
 bindLauncherCheck("l-close", "close_on_launch");
 
 // Wire settings.ini selects and sliders
@@ -1239,8 +1249,12 @@ $("log-filter-seg").querySelectorAll("button").forEach((b) => {
 // ------------------------------------------------------------ Launch & Stop
 function updateRunningUi() {
   const btn = $("launch-btn");
+  const mirror = $("ab-play-mirror");
+  const label = state.running ? tr("running_game") : tr("launch_game");
   btn.classList.toggle("running", state.running);
-  $("launch-text").textContent = state.running ? tr("running_game") : tr("launch_game");
+  $("launch-text").textContent = label;
+  mirror.disabled = state.running;
+  $("ab-play-text").textContent = label;
   $("stop-btn").hidden = !state.running;
   updateReadiness();
 }
@@ -1263,7 +1277,7 @@ function pollGame() {
   }, 2000);
 }
 
-$("launch-btn").onclick = async () => {
+async function triggerLaunch() {
   if (state.running) return;
   if (!state.gameDir && !(await pickGameDir())) {
     toast("Choose your game folder first (containing game_scarlett_master.exe).", true);
@@ -1271,6 +1285,7 @@ $("launch-btn").onclick = async () => {
   }
   const btn = $("launch-btn");
   btn.disabled = true;
+  $("ab-play-mirror").disabled = true;
   try {
     clearTimeout(saveTimer);
     await invoke("launch", { settings: state.settings });
@@ -1283,8 +1298,11 @@ $("launch-btn").onclick = async () => {
     toast(String(e), true);
   } finally {
     btn.disabled = false;
+    $("ab-play-mirror").disabled = state.running;
   }
-};
+}
+$("launch-btn").onclick = triggerLaunch;
+$("ab-play-mirror").onclick = triggerLaunch;
 
 $("stop-btn").onclick = async () => {
   if (!(await confirmBox("Stop game?", "Force-close SeFruitProject.exe now? Unsaved progress will be lost.", "Stop game"))) return;

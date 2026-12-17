@@ -75,8 +75,10 @@
         <h1 id="page-title">Play</h1>
         <p id="page-subtitle"></p>
       </div>
-      <div class="topbar-meta">
+      <div class="topbar-actions">
         <span class="sync-pill" id="sync-pill">Saved</span>
+        <button type="button" class="btn sm danger" id="stop-btn" hidden><svg><use href="#i-stop"/></svg><span data-i18n="stop_game">Stop</span></button>
+        <button type="button" class="btn play-cta" id="launch-btn"><svg><use href="#i-play"/></svg><span id="launch-text" data-i18n="launch_game">Play</span></button>
       </div>
     </div>
 
@@ -740,6 +742,46 @@
                 </div>
                 <label class="toggle"><input type="checkbox" id="l-dstrig"><span></span></label>
               </div>
+              <div class="row" data-search="dualsense usb speaker pad audio sound ds5">
+                <div class="row-info">
+                  <label for="l-dsspk">DualSense USB speaker (LMB port)</label>
+                  <small>Routes controller Pad sounds to your wired USB DualSense speaker.</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="l-dsspk"><span></span></label>
+              </div>
+              <div class="row" data-search="viking pipeline grace drop stutter driving lmb">
+                <div class="row-info">
+                  <label for="l-grace">Multi-frame pipeline grace (LMB port)</label>
+                  <small>Gives background workers up to 3s / 8 frames to compile new city pipelines instead of stalling on frame 2.</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="l-grace"><span></span></label>
+              </div>
+              <div class="row" data-search="wddm residency priority vram lmb">
+                <div class="row-info">
+                  <label for="l-resprio">Native WDDM VRAM residency priority (LMB port)</label>
+                  <small>Marks render targets, depth buffers, and card heaps HIGH priority and staging buffers LOW inside D3D12.</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="l-resprio"><span></span></label>
+              </div>
+              <div class="row" data-search="ram trim dxcache working set 16gb lmb">
+                <div class="row-info">
+                  <label for="l-ramtrim">Driver cache RAM trimmer (LMB port)</label>
+                  <small>Gently trims cold NVIDIA DXCache mapped pages (4 MiB / 2 ms slices) to keep system RAM free.</small>
+                </div>
+                <label class="toggle"><input type="checkbox" id="l-ramtrim"><span></span></label>
+              </div>
+              <div class="row" data-search="audio wasapi buffer crackle floor ms lmb">
+                <div class="row-info">
+                  <label for="l-audioms">Anti-crackle WASAPI audio floor (LMB port)</label>
+                  <small>Raises minimum shared-mode audio buffer so late frames do not crackle (40 ms recommended).</small>
+                </div>
+                <select id="l-audioms">
+                  <option value="0">Off (Title default)</option>
+                  <option value="40">40 ms (Low latency, recommended)</option>
+                  <option value="80">80 ms (Medium)</option>
+                  <option value="120">120 ms (High protection)</option>
+                </select>
+              </div>
               <div class="row" data-search="close launcher on launch">
                 <div class="row-info">
                   <label for="l-close">Close launcher after game starts</label>
@@ -912,15 +954,14 @@
       </section>
     </main>
 
-    <!-- Persistent Bottom Action Bar -->
+    <!-- Compact Bottom Status Bar (Play button is anchored in the Topbar above) -->
     <footer class="actionbar">
       <div class="ab-summary">
         <strong id="ab-profile">1920x1080 · DLSS Performance</strong>
         <span id="ab-fit">Calculating VRAM fit...</span>
       </div>
       <div class="ab-buttons">
-        <button type="button" class="btn danger" id="stop-btn" hidden><svg><use href="#i-stop"/></svg><span data-i18n="stop_game">Stop</span></button>
-        <button type="button" class="btn play-cta" id="launch-btn"><svg><use href="#i-play"/></svg><span id="launch-text" data-i18n="launch_game">Play</span></button>
+        <button type="button" class="btn sm ghost" id="ab-play-mirror"><svg><use href="#i-play"/></svg><span id="ab-play-text" data-i18n="launch_game">Play</span></button>
       </div>
     </footer>
   </div>

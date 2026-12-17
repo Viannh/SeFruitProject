@@ -281,16 +281,21 @@ $lcfg = @{
     display_mode    = 'borderless'
     crowd_density   = '25%'
     traffic_density = '25%'
-    engine_boost    = $true
-    frame_warp      = $false
-    ds_triggers     = $false
-    high_priority   = $true
-    rain_fix        = $true
-    prompts         = 'playstation'
-    perf_overlay    = 'simple'
-    skip_cleanup    = $false
+    engine_boost       = $true
+    frame_warp         = $false
+    ds_triggers        = $false
+    ds_speaker         = $true
+    high_priority      = $true
+    rain_fix           = $true
+    residency_priority = $true
+    pipeline_grace     = $true
+    ram_trim           = $true
+    audio_device_ms    = '40'
+    prompts            = 'playstation'
+    perf_overlay       = 'simple'
+    skip_cleanup       = $false
 }
-$boolKeys = @('engine_boost', 'frame_warp', 'ds_triggers', 'high_priority', 'rain_fix', 'skip_cleanup')
+$boolKeys = @('engine_boost', 'frame_warp', 'ds_triggers', 'ds_speaker', 'high_priority', 'rain_fix', 'residency_priority', 'pipeline_grace', 'ram_trim', 'skip_cleanup')
 $hasLauncherCfg = Test-Path -LiteralPath $launcherCfgPath
 if ($hasLauncherCfg) {
     try {
@@ -445,8 +450,15 @@ $env:LARP_TRAFFIC_DENSITY       = $lcfg.traffic_density
 $env:LARP_PERF_OVERLAY          = $lcfg.perf_overlay
 $env:LARP_RAIN_FIX              = if ($lcfg.rain_fix) { '1' } else { '0' }
 $env:LARP_DS_TRIGGERS           = if ($lcfg.ds_triggers) { '1' } else { '0' }
-$env:LARP_DS_HAPTICS            = '0'
+$env:LARP_DS_SPEAKER            = if ($lcfg.ds_speaker) { '1' } else { '0' }
+$env:LARP_DS_HAPTICS            = if ($lcfg.ds_speaker) { 'auto' } else { '0' }
 $env:LARP_PROMPTS               = $lcfg.prompts
+$env:LARP_RESIDENCY_PRIORITY    = if ($lcfg.residency_priority) { '1' } else { '0' }
+$env:VIKING_PIPELINE_DROP_MS    = if ($lcfg.pipeline_grace) { '3000' } else { '0' }
+$env:LARP_RAM_TRIM              = if ($lcfg.ram_trim) { '1' } else { '0' }
+if ($lcfg.audio_device_ms -and $lcfg.audio_device_ms -ne '0') {
+    $env:LARP_AUDIO_DEVICE_MS   = $lcfg.audio_device_ms
+}
 if (Test-Path $controlsIni) {
     $env:LARP_CONTROLS_INI      = $controlsIni
 }

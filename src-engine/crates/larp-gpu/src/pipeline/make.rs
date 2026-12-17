@@ -1019,7 +1019,14 @@ fn wait_until_ready(p: &Arc<Pending>, frame: u64) {
         let skip_quad = p.base.is_some() && !p.lasting() && !quad_variant_waits();
         let skip_async = !p.lasting() && world_loaded() && async_pipelines_opt_in();
         if !skip_quad && !skip_async && (!p.is_async_geometry() || wait_all_graphics()) {
-            wait_for(p, frame);
+            // LMB viking_drop port: multi-frame grace (3000 ms / 8 frames) for non-lasting
+            // graphics pipelines so background workers compile without mid-drive stalls.
+            let key = Arc::as_ptr(p) as usize;
+            if p.lasting() || p.computes() || crate::viking_drop::over(key) {
+                wait_for(p, frame);
+            } else {
+                wait(p, frame);
+            }
         }
     } else {
         wait(p, frame);

@@ -28,6 +28,9 @@ use super::xasync::E_INVALIDARG;
 use super::xgameruntime::{HRESULT, S_OK};
 use crate::{HleModule, hle_export};
 
+#[path = "audio_device.rs"]
+mod audio_device;
+
 /// With this module's trace log (diagnostics builds): logs once a second
 /// what a `Sleep(1)` takes in this process (the title's millisecond waits
 /// get the same).
@@ -1523,6 +1526,7 @@ pub extern "system" fn AcpHalCreate(out: *mut *mut Acp) -> HRESULT {
     if out.is_null() {
         return E_INVALIDARG;
     }
+    audio_device::install();
     let acp = Box::new(Acp {
         vtable: &ACP_METHODS,
         state: Mutex::new(State {
