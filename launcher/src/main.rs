@@ -708,7 +708,7 @@ async fn build_diagnostics() -> String {
     let session = get_last_session();
 
     let mut lines = vec![
-        format!("SeFruitProject Diagnostics (Launcher v{}, Engine VODKA v0.7.6)", env!("CARGO_PKG_VERSION")),
+        format!("SeFruitProject Diagnostics (Launcher v{}, Engine VODKA v0.7.7)", env!("CARGO_PKG_VERSION")),
         format!("OS        : {}", hw.os),
         format!("CPU       : {} ({} threads)", hw.cpu, hw.cpu_threads),
         format!(

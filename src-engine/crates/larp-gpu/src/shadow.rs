@@ -70,6 +70,18 @@ pub(crate) mod cold_skip;
 
 use crate::watch::PAGE;
 
+// Publish before handing the first fed alias to any command-list recorder.
+// A loose window's element grid does not alias the fed heap.
+static FED_ELEMENT_ALIASES: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn note_fed_element_alias() {
+    FED_ELEMENT_ALIASES.store(true, Ordering::Release);
+}
+
+pub(crate) fn fed_heap_has_element_aliases() -> bool {
+    FED_ELEMENT_ALIASES.load(Ordering::Acquire)
+}
+
 /// A title buffer's host copy.
 pub(crate) struct Shadow {
     pub(crate) buffer: ID3D12Resource,
@@ -273,15 +285,8 @@ pub(crate) static MERGE_SETTLES: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 
 /// the first room's walls were drawn in every run.
 const CARD_LEAST: u64 = 1 << 20;
 /// The most bytes of copies in the card's memory (their "before" twins not
-/// counted: a copy shaders write takes its size twice). On tight VRAM cards
-/// (< 10 GiB), keep the original 512 MiB ceiling so early-load buffer copies
-/// do not crowd out streamed textures.
+/// counted: a copy shaders write takes its size twice).
 const CARD_MOST: u64 = 1024 << 20;
-const CARD_MOST_TIGHT: u64 = 512 << 20;
-
-fn card_most() -> u64 {
-    if crate::cardmem::tight_budget() { CARD_MOST_TIGHT } else { CARD_MOST }
-}
 
 /// Bytes alive of copies' card sides, and of their "before" twins.
 static CARD_BYTES: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
@@ -330,7 +335,7 @@ pub(crate) fn card_hash_bytes(size: u64) -> u64 {
 /// and below 1 GiB (the compare counts in 32 bits), and the
 /// host has what it takes (`Host::card_ready`).
 fn card_for(size: u64, spilled: &mut bool) -> Option<ID3D12Resource> {
-    let (least, most) = (CARD_LEAST, card_most());
+    let (least, most) = (CARD_LEAST, CARD_MOST);
     if size < least || size >= 1 << 30 {
         return None;
     }
@@ -2079,6 +2084,55 @@ pub(crate) fn let_go_idle() {
     );
 }
 
+/// Immediately retires all idle, unreferenced loose shadow copies (at least 2
+/// frames old, `idle_ms = 0`). Called by `smart_trim` during emergency/manual
+/// VRAM flushes to shed `Copies` memory without touching live GPU descriptors.
+pub(crate) fn let_go_idle_urgent() -> (usize, u64) {
+    const IDLE_FRAMES: u64 = 2;
+    let candidates: Vec<_> = {
+        let map = LOOSE.read().unwrap_or_else(|e| e.into_inner());
+        map.iter()
+            .filter(|(_, s)| {
+                Arc::strong_count(s) == 1
+                    && !s.owned
+                    && crate::host::long_ago(s.used.load(Ordering::Relaxed), 0, IDLE_FRAMES)
+            })
+            .map(|(key, _)| *key)
+            .collect()
+    };
+    let gone: Vec<_> = if candidates.is_empty() {
+        Vec::new()
+    } else {
+        let mut map = LOOSE.write().unwrap_or_else(|e| e.into_inner());
+        candidates
+            .into_iter()
+            .filter_map(|key| {
+                let eligible = map.get(&key).is_some_and(|s| {
+                    Arc::strong_count(s) == 1
+                        && !s.owned
+                        && crate::host::long_ago(s.used.load(Ordering::Relaxed), 0, IDLE_FRAMES)
+                        && crate::host::references(&s.buffer) == 1
+                        && s.lines.as_ref().is_none_or(|lines| {
+                            lines.made.try_lock().is_ok_and(|made| {
+                                made.iter().all(|(_, alias)| crate::host::references(alias) == 1)
+                            })
+                        })
+                });
+                if eligible { map.remove(&key) } else { None }
+            })
+            .collect()
+    };
+    let count = gone.len();
+    let bytes: u64 = gone.iter().map(|s| s.len).sum();
+    if !gone.is_empty() {
+        retire_idle(gone);
+    }
+    if let Ok(mut carded) = CARDED.try_lock() {
+        carded.retain(|weak| weak.strong_count() > 0);
+    }
+    (count, bytes)
+}
+
 // Adapted from ExzoTikStyle's LarpCity #6291, based on ZerefDragnee1l's #3987.
 #[cfg_attr(not(test), allow(dead_code))]
 fn let_go_idle_from<T>(
@@ -2106,7 +2160,7 @@ fn let_go_idle_with<T>(
     if !have_windows {
         return;
     }
-    let idle_ms = crate::host::ram_idle_ms(available);
+    let idle_ms = crate::smart_trim::shadow_idle_ms(crate::host::ram_idle_ms(available));
     // Pre-filter under the shared read lock so active sweeps never stall
     // recording threads on `LOOSE.write()` when zero windows are eligible,
     // and only candidate keys are re-verified under the exclusive write lock.
@@ -2189,6 +2243,47 @@ pub(crate) fn memory() -> [u64; 6] {
 unsafe impl Send for Shadow {}
 // SAFETY: as above.
 unsafe impl Sync for Shadow {}
+
+#[cfg(test)]
+#[test]
+#[ignore = "requires D3D12 host lists and buffers"]
+fn hold_plain_then_note_equals_owned_use() {
+    use crate::askwhy::{Ask, Who};
+    let object = crate::bufobj::Object::new(0x10000, 65536, 0, 0, crate::bufobj::Heap::Coherent, false, false);
+    crate::bufobj::lock_opened(&object);
+    let copies = [
+        Shadow::uploaded_copy(object.clone()).unwrap(),
+        Shadow::fed_copy(0x20000, 65536).unwrap(),
+        Shadow::owned_copy(0x30000, 65536, false).unwrap(),
+    ];
+    for shadow in copies.map(Arc::new) {
+        let old = host().unwrap().new_list().unwrap();
+        let batch = host().unwrap().new_list().unwrap();
+        let address = shadow.start + 16;
+        for first in [true, false] {
+            let ask = Ask::sized(Who::HeapViews, 64);
+            assert_eq!(shadow.owned_use(&old, address, 64, ask), first);
+            let before = Arc::strong_count(&shadow);
+            batch.defer_refresh_batch(|holds| holds.hold_plain(&shadow));
+            shadow.note_owned_use(&batch, address, 64, ask);
+            assert_eq!(Arc::strong_count(&shadow), before + usize::from(first));
+            assert!(!batch.hold_copy(&shadow));
+            assert!(!old.hold_copy(&shadow));
+            #[cfg(feature = "diagnostics")]
+            {
+                assert!(old.holds_copy(&shadow) && batch.holds_copy(&shadow));
+                assert_eq!(old.noted_open_use(&object), batch.noted_open_use(&object));
+            }
+        }
+        assert_eq!(old.note_open_use(&object), !shadow.has_uploaded());
+        assert_eq!(batch.note_open_use(&object), !shadow.has_uploaded());
+        for list in [&old, &batch] {
+            list.close();
+            list.release();
+        }
+    }
+    crate::bufobj::lock_closing(&object);
+}
 
 impl Shadow {
     /// The host GPU address of a title address inside the buffer.
@@ -2323,8 +2418,14 @@ impl Shadow {
     /// an open lock is asked here, or follows an ask in the same list made
     /// while that lock was open (`crate::bufobj::opened`).
     pub(crate) fn owned_use(self: &Arc<Self>, list: &HostList, address: u64, asked: u64, ask: crate::askwhy::Ask) -> bool {
-        let len = asked.min(self.start + self.len - address);
         let first = list.hold_copy(self);
+        self.note_owned_use(list, address, asked, ask);
+        first
+    }
+
+    /// The list already holds this copy. Record reads outside its deferred lock.
+    pub(crate) fn note_owned_use(&self, list: &HostList, address: u64, asked: u64, ask: crate::askwhy::Ask) {
+        let len = asked.min(self.start + self.len - address);
         // A buffer object's copy: its truth is title memory, which is not
         // the GPU's. A list that uses it while a write lock on it is open is
         // noted (the open-lock count), and the first use of each list said
@@ -2336,7 +2437,7 @@ impl Shadow {
             }
             #[cfg(not(feature = "diagnostics"))]
             let _ = (address, len, asked, ask);
-            return first;
+            return;
         }
         // The fed heap: its truth is title memory, not the GPU's. With the
         // feed's check the list notes the read, for its submission.
@@ -2345,13 +2446,12 @@ impl Shadow {
             if crate::heapfeed::check_on() {
                 list.fed_read(address, len, ask);
             }
-            return first;
+            return;
         }
         #[cfg(feature = "diagnostics")]
         crate::regions::kept(address as usize, len as usize);
         #[cfg(not(feature = "diagnostics"))]
         let _ = (address, len);
-        first
     }
 
     /// Brings exactly `len` bytes at `address` up to date when `list` is
@@ -2475,8 +2575,8 @@ impl Shadow {
     /// where its host copies share memory (`crate::poolheap`): its bytes
     /// are then another resource's outside its own passes, as on the
     /// console, and it is not zeroed. Another copy of 1 MiB or less is
-    /// placed in a heap shared with other such copies, in a range never
-    /// placed before (`crate::ownedslab`), so it is still zeroed.
+    /// placed in a heap shared with other such copies. Reused ranges are
+    /// cleared before the first upload or shader access (`crate::ownedslab`).
     fn owned_copy(start: u64, len: u64, window: bool) -> Option<Shadow> {
         let size = len.next_multiple_of(1 << 16);
         let pooled = if window { None } else { crate::poolheap::buffer_where(start as usize, size) }.and_then(|place| {
@@ -2497,10 +2597,7 @@ impl Shadow {
         // committed buffer is.
         let mut slab = None;
         let pooled = pooled.or_else(|| {
-            let (heap, offset, placed) = crate::ownedslab::place(size)?;
-            let buffer = host()?
-                .owned_title_buffer(size, Some((&heap, offset)))
-                .filter(|buffer| crate::poolheap::hold(buffer, &heap))?;
+            let (buffer, placed) = crate::ownedslab::owned_buffer(size)?;
             slab = Some(placed);
             Some(buffer)
         });
@@ -2656,6 +2753,9 @@ impl Shadow {
             bytes >> 20,
             lines.bytes >> 20
         );
+        if self.fed {
+            note_fed_element_alias();
+        }
         made.push((k, buffer.clone()));
         Some((buffer, offset - from, bytes))
     }
@@ -3735,7 +3835,7 @@ impl Shadow {
         bytes
     }
 
-    /// Copies title memory `[from, to)`, cut to the buffer, into the copy —
+    /// Copies title memory `[from, to)`, cut to the buffer, into the copy,
     /// never the sub-ranges a taken buffer holds (issue #266): the title no
     /// longer keeps the GPU's bytes there, so copying them would put stale
     /// bytes over the copy (and `card_changed` would then send them up).
@@ -6216,17 +6316,18 @@ pub(crate) fn place_move(copy: &Arc<Shadow>, bytes: u64, frame: u64) -> bool {
 /// For device-removed reports: the copy of title memory whose host range
 /// starts closest below host GPU address `va`, and where `va` is in it.
 pub(crate) fn near(va: u64) -> String {
-    let mut all: Vec<(u64, u64, u64)> = buffers()
-        .values()
+    let Ok(buffers) = BUFFERS.try_read() else {
+        return "; title memory copies unavailable (buffers)".into();
+    };
+    let mut all: Vec<_> = buffers.values()
         .filter_map(|e| e.shadow.as_deref().map(|s| (s.gpu, s.start, s.len)))
         .collect();
-    all.extend(
-        LOOSE
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .values()
-            .map(|s| (s.gpu, s.start, s.len)),
-    );
+    drop(buffers);
+    let Ok(loose) = LOOSE.try_read() else {
+        return "; title memory copies unavailable (loose)".into();
+    };
+    all.extend(loose.values().map(|s| (s.gpu, s.start, s.len)));
+    drop(loose);
     let below = all.iter().filter(|c| c.0 <= va).max();
     let above = all.iter().filter(|c| c.0 > va).min();
     let mut text = match below {
@@ -6248,6 +6349,15 @@ pub(crate) fn near(va: u64) -> String {
 #[cfg(test)]
 mod idle_sweep_tests {
     use super::*;
+
+    #[test]
+    fn fault_lookup_skips_either_busy_shadow_table() {
+        let busy = BUFFERS.write().unwrap();
+        assert!(near(1).contains("unavailable (buffers)"));
+        drop(busy);
+        let _busy = LOOSE.write().unwrap();
+        assert!(near(1).contains("unavailable (loose)"));
+    }
 
     #[test]
     fn empty_sweep_still_refreshes_the_ram_gate_without_a_lock() {

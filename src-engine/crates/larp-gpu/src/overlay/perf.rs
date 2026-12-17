@@ -745,60 +745,6 @@ mod sampler {
                 }
                 (n, sum) = (n + 1, sum + ms);
             }
-            if Size::of(self.toggles) == Size::Simple {
-                // Sleek single-line top-center transparent HUD pill:
-                // e.g. "28 (56) FPS | 35.7 ms | 1% 24" (supports FSR FG, DLSS FG & XeSS FG!)
-                const CYAN: [u8; 3] = [0x38, 0xbd, 0xf8];
-                const MUTED: [u8; 3] = [0x94, 0xa3, 0xb8];
-                const SEP: [u8; 3] = [0x64, 0x74, 0x8b];
-                const OK: [u8; 3] = [0x4a, 0xde, 0x80];
-                const WARN: [u8; 3] = [0xfb, 0xbf, 0x24];
-                const DANGER: [u8; 3] = [0xf8, 0x71, 0x71];
-
-                let mut spans = Vec::new();
-                let mut col = 0u16;
-                let mut push = |text: String, tone: Tone| {
-                    let len = text.chars().count() as u16;
-                    spans.push(span(col, text, tone));
-                    col += len;
-                };
-
-                if n > 0 {
-                    let fps = n as f32 * 1000.0 / sum;
-                    let ms = sum / n as f32;
-                    push(format!("{fps:.0}"), Tone::Heading);
-                    if let Some(shown) = shown {
-                        push(format!(" ({shown:.0})"), Tone::Rgb(OK));
-                    }
-                    push(" FPS".into(), Tone::Rgb(MUTED));
-                    push(" | ".into(), Tone::Rgb(SEP));
-                    push(format!("{ms:.1}"), Tone::Rgb(CYAN));
-                    push(" ms".into(), Tone::Rgb(MUTED));
-                } else {
-                    push("-- FPS".into(), Tone::Rgb(MUTED));
-                    push(" | ".into(), Tone::Rgb(SEP));
-                    push("-- ms".into(), Tone::Rgb(MUTED));
-                }
-                push(" | ".into(), Tone::Rgb(SEP));
-                push("1% ".into(), Tone::Rgb(MUTED));
-                if let Some([one, _, _]) = super::frame_lows(self.minute.iter().copied()) {
-                    let low_fps = 1000.0 / one.max(0.001);
-                    let low_rgb = if low_fps >= 24.0 {
-                        OK
-                    } else if low_fps >= 15.0 {
-                        WARN
-                    } else {
-                        DANGER
-                    };
-                    push(format!("{low_fps:.0}"), Tone::Rgb(low_rgb));
-                } else {
-                    push("-".into(), Tone::Rgb(MUTED));
-                }
-                return Panel {
-                    columns: col.max(1),
-                    rows: vec![Row { band: Band::HudBar, spans }],
-                };
-            }
             let longest = self.times.iter().copied().fold(0.0f32, f32::max);
             let mut head = Vec::new();
             if n > 0 {
@@ -822,6 +768,18 @@ mod sampler {
                 rows.push(line("Render", format!("{rw}x{rh} > {ow}x{oh}"), Tone::Value));
             }
             let limiter = super::super::advisor::latest();
+            if Size::of(self.toggles) == Size::Simple {
+                if let Some([one, _, _]) = super::frame_lows(self.minute.iter().copied()) {
+                    rows.push(line("1% low", rate_and_time(one), Tone::Value));
+                } else {
+                    rows.push(line("1% low", "-", Tone::Dim));
+                }
+                // The simple panel stays small: only a memory problem.
+                if let Some(d) = limiter.filter(|d| d.is_memory()) {
+                    limiter_rows(&mut rows, &d);
+                }
+                return Panel { columns: COLUMNS, rows };
+            }
             // The frames' times, a bar each, the top of the graph the
             // longest (at least 33.3 ms, a frame at 30 fps); one more than
             // half again as long as the median is a hitch.
@@ -901,10 +859,24 @@ mod sampler {
             let [made, loaded, making, waiting] = crate::pipeline::host_counts();
             rows.push(line("pipelines", format!("{}", made + loaded), Tone::Value));
             if waiting > 0 {
-                rows.push(line("compiling", format!("{making} now, {} queued", waiting.saturating_sub(making)), Tone::Fixed));
+                rows.push(pipeline_progress(making, waiting));
             }
             Panel { columns: COLUMNS, rows }
         }
+    }
+
+    fn pipeline_progress(making: u64, waiting: u64) -> Row {
+        let queued = waiting.saturating_sub(making);
+        let label = "in progress";
+        let room = usize::from(COLUMNS) - label.len() - 1;
+        let mut value = format!("{making} now, {queued} queued");
+        if value.len() > room {
+            value = format!("{making} + {queued} queued");
+        }
+        if value.len() > room {
+            value = if waiting > 999_999_999 { "999M+ left".into() } else { format!("{waiting} left") };
+        }
+        line(label, value, Tone::Fixed)
     }
 
     /// What limits the frame rate (`super::super::advisor`): the figure,
@@ -1023,6 +995,22 @@ mod sampler {
                     for span in &row.spans {
                         assert!(span.column as usize + span.text.chars().count() <= COLUMNS as usize, "{d:?}");
                     }
+                }
+            }
+        }
+
+        #[test]
+        fn pipeline_queue_fits_the_expanded_panel() {
+            for waiting in [42, 123_456, u64::MAX] {
+                let row = pipeline_progress(2, waiting);
+                let [label, value] = row.spans.as_slice() else { panic!("expected label and value") };
+                assert_eq!(label.text, "in progress");
+                assert!(label.text.len() < usize::from(value.column));
+                assert_eq!(usize::from(value.column) + value.text.len(), usize::from(COLUMNS));
+                if waiting == 42 {
+                    assert_eq!(value.text, "2 now, 40 queued");
+                } else if waiting == 123_456 {
+                    assert_eq!(value.text, "2 + 123454 queued");
                 }
             }
         }

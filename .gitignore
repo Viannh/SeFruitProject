@@ -25,10 +25,15 @@
 /data/7952987A/*
 !/data/7952987A/settings.ini
 
-# Private mods (never committed)
+# Private / local third-party mods (never committed)
 /mods/sub_id/
 /mods/sub_id.dll
 /mods/lucia_bust_fit*
+/mods/SIOREN*
+/mods/ViceHook*
+/mods/GoreVI*
+/mods/BrutalFistfights*
+/mods/Menyoo*
 /menyooStuff/Screenshots/*
 /menyooStuff/*.log
 

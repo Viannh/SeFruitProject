@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.6.1)'
+        description: 'Release tag (e.g. v1.7.0)'
         required: true
-        default: 'v1.6.1'
+        default: 'v1.7.0'
 
 permissions:
   contents: write
@@ -134,7 +134,7 @@ jobs:
           Copy-Item -Path 'licenses' -Destination "$stage\licenses" -Recurse -Force
 
           # Safety check: ensure no private mods or logs are packaged
-          Get-ChildItem $stage -Recurse -Include '*sub_id*','*leonida_id*','*sior*','*lucia_bust*','*extendedshops*','*vise*','*vicenet*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+          Get-ChildItem $stage -Recurse -Include '*sub_id*','*leonida_id*','*sior*','*lucia_bust*','*extendedshops*','*vise*','*vicenet*','*vicehook*','*gorevi*','*brutalfist*','*.log','*.csv','*.sav' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
           $outDir = Join-Path $env:RUNNER_TEMP 'dist'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
@@ -152,30 +152,35 @@ jobs:
           $tag = '${{ steps.meta.outputs.tag }}'
           $zip = '${{ steps.meta.outputs.zip_name }}'
           $notes = @'
-          ## SeFruitProject __TAG__ — LMB Optimization Ports + Launcher v2.0.1 Hotfix (Windows x64)
+          ## SeFruitProject __TAG__ — VODKA v0.7.7 Engine + Auto Smart Trim & 1-Button VRAM Flush (Windows x64)
 
           **Download `__ZIP__`, extract anywhere, and double-click `SeFruitLauncher.exe` (or `Play-SeFruitProject.cmd`)!**  
-          *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `VODKA v0.7.6` + 5 `larp-more-better` (`e605cbd`) ports + SeFruit 6 GB VRAM patches, `x86-64-v3 + Fat LTO + codegen-units=1`; GUI Launcher: `SeFruitLauncher v2.0.1` Tauri v2.)*
+          *(Built cleanly from source on GitHub Actions `windows-latest` — Engine: `VODKA v0.7.7` + Auto Smart Trim + 5 `larp-more-better` (`e605cbd`) ports, `x86-64-v3 + Fat LTO + codegen-units=1`; GUI Launcher: `SeFruitLauncher v2.0.2` Tauri v2.)*
 
           ### What's New in __TAG__
-          > **0% Full Shader Rebuild from `v1.5.0 / v1.6.0`:** Existing VSH5 shader translations & cached PSO blobs stay 100% intact!
+          > **Upgrading from `v1.5.0–v1.6.1`:** Keep your existing `cache/` folder — `VODKA v0.7.7` uses per-profile `VSH5` output digests and performs one brief shader translation/manifest refresh on first boot while reusing compatible driver PSO blobs.
 
-          - **5 Zero-Cache-Rebuild Ports from `larp-more-better` (`e605cbd` / `larp-frontier`, GPL-3.0):**
-            1. **Multi-Frame Pipeline Grace (`viking_drop.rs`, `VIKING_PIPELINE_DROP_MS=3000`):** Gives background workers up to 3 seconds / 8 distinct frames to finish compiling unseen non-lasting graphics pipelines instead of stalling the render thread synchronously mid-drive.
-            2. **Native 4-Tier WDDM VRAM Residency Priority (`residency.rs`, `LARP_RESIDENCY_PRIORITY=1`):** Tags Render Targets, Depth-Stencil, and Card Heaps as `HIGH`, UAV/card buffers as `Elevated`, and upload/readback/shared staging buffers as `LOW` directly inside `larp-gpu` so Windows VidMm evicts cold data first on 6–8 GB GPUs.
-            3. **Cold Driver-Cache RAM Trimmer (`ramtrim.rs`, `LARP_RAM_TRIM=1`):** Gently unlocks multi-GB NVIDIA/AMD/D3DS mapped shader-cache pages in bounded `4 MiB / <= 2 ms` slices (automatically paused while pipeline workers are busy) to prevent paging stutters on 16 GB RAM PCs.
-            4. **Anti-Crackle WASAPI Audio Floor (`audio_device.rs`, `LARP_AUDIO_DEVICE_MS=40`):** Hooks shared-mode `IAudioClient::Initialize` so brief frame spikes do not cause audio crackle.
-            5. **DualSense USB Speaker Routing (`haptics.rs`, `LARP_DS_SPEAKER=1`):** Routes the `Pad` mix group (route 6 — phone/police radio/pad cues) to wired USB DualSense speaker channels 1–2 alongside haptics actuators on channels 3–4.
-          - **`SeFruitLauncher.exe` v2.0.1 Layout & Play Button Fix:**
-            - Anchored the primary **Play / Mainkan** (and **Stop**) button permanently in the **Topbar** so it is always visible on every tab at 100%, 125%, and 150% laptop DPI scaling, and reduced default window height to `1120 × 650` (`minHeight: 500`) so the bottom status bar never clips behind the Windows taskbar.
-            - Added live toggles in **Settings → Engine & Launcher** for all 5 ported LMB switches (`Multi-frame pipeline grace`, `Native WDDM residency priority`, `Driver cache RAM trimmer`, `Anti-crackle WASAPI floor`, and `DualSense USB speaker`), synced end-to-end with `run-sefruit.ps1`.
-          - **Includes Everything from `v1.6.0` (`VODKA v0.7.6` + SeFruit 6 GB VRAM Edition):**
-            - VODKA-style 6-tab launcher (`Play`, `Settings` + live search & comment-preserving `settings.ini` editor, `Mods` toggle manager, `Saves` backup/restore, `System & Runtimes`, `Logs` viewer), live Segmented **VRAM Fit Bar + 1-click Trim-to-fit / Undo**, 5 WCAG-AA themes (`Ember`, `Obsidian`, `SeFruit`, `Zinc`, `Paper Light`), ID/EN toggle, `ownedslab` `Copies` cap, XeSS FG `UPSCALER_ROOM` fix, `vram_guard.dll` v2.0, `perf_opt.dll` v4.0, and Menyoo DX12.
+          - **Rebased Engine onto `VODKA v0.7.7` (`-917 MB` median VRAM, `-92.6%` fast-drive hitches, `+13%` fast-drive FPS):**
+            - **NVIDIA BLAS compaction + 4 MiB RT slabs + stale RT table retirement** (`RayTracing` peak `-338 MB`).
+            - **Slot-reusing 4 MiB producer-segregated copy slabs** (`Copies` peak `-448 MB`, GPU zero-fill on reuse, fence-retired slots) and **dynamic per-bin `Bind` spare caps (`-96 MB`)**.
+            - **16 MiB `CardGeometryTiles` heaps**, **0.5 s over-budget sparse tile unmap**, elastic pager shrink, CPU hot-path optimizations (Waves 1–3, AVX2+FMA DSP/Opus/XMA SIMD, persistent plain-ZLIB DirectStorage decode store), shared water transmission (`#2585`), and Photo Mode SDR/HDR10 PNGs.
+          - **NEW: Automatic Smart Trim & 1-Button Live VRAM Flush (`smart_trim.rs`, `LARP_SMART_TRIM=1`):**
+            - Monitors real WDDM local video memory (`used` vs `system` budget) every second inside `host::sweep()`:
+              - **Guard (`>= 85%` WDDM budget):** Caps loose shadow-copy idle timeout (`10 s -> 1.5 s`), zeros kept streamed mip cache, and drains all eligible empty card heaps per sweep.
+              - **Emergency (`>= 95%` WDDM budget, 10 s auto-cooldown):** Automatically flushes idle shadow copies, kept streamed mips, RT live tables, alias pool layouts, copy slabs, bind spares, empty card/upload heaps, and working-set RAM without restarting the game.
+            - **Manual 1-Button Flush Hotkey:** Press **`F12`** (keyboard) or **`L1 + R1 + D-Pad Down`** (DualSense / DualShock / Xbox controller) anytime in-game for an instant non-blocking VRAM flush.
+          - **Refined 4-Tier WDDM Residency Priority (`heaps.rs` + `residency.rs`):**
+            - Keeps Render Targets and Depth-Stencil Buffers strictly at `HIGH`, places Card Buffer/Tile Heaps (`Card`, `CardTilesFixed`, `CardGeometryTiles`) at `Elevated`, and keeps Upload/ReadBack/Shared staging at `LOW` so Windows VidMm never evicts active Render Targets first on 6 GB GPUs.
+          - **Zero-Rebuild Manifest Protection (`pipeline/manifest.rs`) & Launcher `v2.0.2`:**
+            - Added all SeFruit/LMB runtime-only env vars (`LARP_SMART_TRIM`, `LARP_RESIDENCY_PRIORITY`, `LARP_RAM_TRIM`, `LARP_AUDIO_DEVICE_MS`, `LARP_DS_SPEAKER`, `LARP_COALESCE_SENDS`) to `RUNTIME_ONLY` so toggling launcher options never invalidates pipeline caches.
+            - Cleaned obsolete `v0.7.6` env vars from `run-sefruit.ps1` and updated `SeFruitLauncher.exe` to `v2.0.2` (`VODKA v0.7.7`).
+          - **Preserves All 5 `larp-more-better` Ports & SeFruit 6 GB Features:**
+            - `viking_drop.rs` (`VIKING_PIPELINE_DROP_MS=3000`), WDDM 4-tier residency, `ramtrim.rs`, `audio_device.rs` 40 ms WASAPI anti-crackle floor, DualSense USB speaker routing (`LARP_DS_SPEAKER=1`), VODKA-style 6-tab launcher (ID/EN + 5 WCAG-AA themes + VRAM Fit Bar), `perf_opt.dll` v4.0, and `vram_guard.dll` v2.0.
 
           <details>
           <summary>🇮🇩 Ringkasan Bahasa Indonesia</summary>
 
-          Unduh **`__ZIP__`**, ekstrak, lalu klik dua kali **`SeFruitLauncher.exe`**. Rilis **`__TAG__`** memperbaiki posisi tombol **Mainkan / Play** agar selalu tampil di Topbar kanan atas (aman di layar laptop 1080p skala DPI 125%–150%) serta memporting **5 optimasi dari LMB (`e605cbd`)** ke engine tanpa rebuild shader cache: *Multi-Frame Pipeline Grace* anti-stutter kota, prioritas VRAM WDDM 4-tingkat native, pemangkas RAM `DXCache`, buffer WASAPI anti-kresek, dan output **speaker stik DualSense USB**.
+          Unduh **`__ZIP__`**, ekstrak, lalu klik dua kali **`SeFruitLauncher.exe`**. Rilis **`__TAG__`** meng-upgrade engine ke **VODKA v0.7.7** (`-917 MB` median VRAM berkat BLAS compaction, 4 MiB copy slab reuse, 4 MiB RT slab & Bind trim, serta `-92,6%` hitch saat ngebut) sekaligus menghadirkan **Auto Smart Trim (`LARP_SMART_TRIM=1`)** dan **Flush VRAM 1-Tombol (`F12` atau `L1 + R1 + D-Pad Bawah`)** langsung dari dalam game tanpa restart, prioritas WDDM yang menjaga Render Target tetap `HIGH` di GPU 6 GB, plus seluruh 5 optimasi portingan LMB dan `SeFruitLauncher v2.0.2`. *(Jangan hapus folder `cache/` saat upgrade — hanya ada 1× refresh shader singkat di start pertama.)*
 
           </details>
 

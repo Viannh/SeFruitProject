@@ -459,9 +459,6 @@ $env:LARP_RAM_TRIM              = if ($lcfg.ram_trim) { '1' } else { '0' }
 if ($lcfg.audio_device_ms -and $lcfg.audio_device_ms -ne '0') {
     $env:LARP_AUDIO_DEVICE_MS   = $lcfg.audio_device_ms
 }
-if (Test-Path $controlsIni) {
-    $env:LARP_CONTROLS_INI      = $controlsIni
-}
 
 # Sync Reflex 2 Frame Warp toggle cleanly into settings.ini ([picture])
 if (-not $DryRun) {
@@ -510,16 +507,14 @@ if ($vramTotalMiB -le 6656) {
     # Tighter D3D12MA texture blocks (16 MB) & card buffer heaps (32 MB) cut ~300-550 MB stranded VRAM slack on 6 GB GPUs
     $env:LARP_TEX_BLOCK_MB          = '16'
     $env:LARP_CARD_HEAP_MB          = '32'
+    $env:LARP_SMART_TRIM            = '1'
+} else {
+    $env:LARP_SMART_TRIM            = 'auto'
 }
 
-# Zero-visual-loss CPU/GPU throughput optimizations + VODKA v0.7.6 Turbo + LarpCity Neo switches
+# Zero-visual-loss CPU/GPU throughput optimizations + VODKA v0.7.7 Turbo + Smart Trim
 $env:LARP_COALESCE_SENDS        = '1'
 $env:LARP_ASYNC_COMPUTE         = '1'
-$env:LARP_OPT_RECORD_PRIORITY   = '1'
-$env:LARP_NEO_RT_COUNTS_ON_CARD = '1'
-$env:LARP_NEO_CARD_RESERVE      = '1'
-$env:LARP_NEO_CARD_TRIM         = '0'
-$env:LARP_ASYNC_PIPELINES       = '1'
 if ($lcfg.engine_boost) {
     $env:LARP_THIN_LARGEST_FIRST  = '1'
     $env:LARP_THIN_EARLY_PRIORITY = '1'
@@ -538,7 +533,7 @@ $engineArgs = @(
     '--', '-skipToIIS'
 )
 
-$boostLabel = if ($lcfg.engine_boost) { 'ON (v0.7.6 VSH5 + TexAtCache + Copies-Cap + PIX Async + DXCache Warm + Batch Detile)' } else { 'Standard' }
+$boostLabel = if ($lcfg.engine_boost) { 'ON (v0.7.7 VSH5 + BLAS Compact + 4MB Copy Slabs + Bind Trim + Auto Smart Trim)' } else { 'Standard' }
 Write-Host '====================================================================' -ForegroundColor Cyan
 Write-Host " SeFruitProject — $($lcfg.preset.ToUpper()) ($($lcfg.resolution) | $($lcfg.upscaler.ToUpper()) $($lcfg.upscaler_mode) | $($lcfg.frame_generator.ToUpper()) FG $($lcfg.frame_gen))" -ForegroundColor Cyan
 Write-Host '====================================================================' -ForegroundColor Cyan
@@ -589,7 +584,7 @@ if ($nvsmiCmd) {
     $nvsmiProc = Start-Process -FilePath $nvsmiCmd.Source -ArgumentList $nvsmiArgs -RedirectStandardOutput $gpuCsv -NoNewWindow -PassThru
 }
 
-Write-Host "`nLaunching SeFruitProject (F8=Menyoo, F9=Overlay, F10=Menu, F6=Waypoint TP, Ctrl+F11=VRAM Guard)..." -ForegroundColor Green
+Write-Host "`nLaunching SeFruitProject (F8=Menyoo, F9=Overlay, F10=Menu, F12/L1+R1+Down=VRAM Flush, F6=Waypoint TP)..." -ForegroundColor Green
 Write-Host "Telemetry CSV : $gpuCsv"
 Write-Host "Live Log      : $playLog"
 
