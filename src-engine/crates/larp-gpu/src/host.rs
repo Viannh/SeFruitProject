@@ -3270,12 +3270,12 @@ fn defer_close() -> bool {
 mod closing {
     use super::*;
     use std::sync::{Arc, Condvar};
-    use std::sync::atomic::{AtomicI32, AtomicU8};
+    use std::sync::atomic::{AtomicI32, AtomicU8, AtomicUsize};
 
     const QUEUED: u8 = 0;
     const RUNNING: u8 = 1;
     const DONE: u8 = 2;
-    const CAP: usize = 128;
+    const CAP: usize = 256;
     const UNEXPECTED: i32 = 0x8000ffffu32 as i32;
 
     pub(super) enum State<T = ID3D12GraphicsCommandList> {
@@ -3314,6 +3314,8 @@ mod closing {
         work: Condvar,
         done_lock: Mutex<()>,
         done: Condvar,
+        waiters: AtomicU32,
+        workers_alive: AtomicUsize,
         alive: AtomicBool,
         #[cfg(test)]
         waiting: AtomicBool,
@@ -3329,6 +3331,8 @@ mod closing {
                 work: Condvar::new(),
                 done_lock: Mutex::new(()),
                 done: Condvar::new(),
+                waiters: AtomicU32::new(0),
+                workers_alive: AtomicUsize::new(0),
                 alive: AtomicBool::new(true),
                 #[cfg(test)]
                 waiting: AtomicBool::new(false),
@@ -3358,11 +3362,13 @@ mod closing {
             // Publish before dropping even a panic payload with a custom destructor.
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| close(&ticket.list)));
             ticket.hr.store(result.as_ref().copied().unwrap_or(UNEXPECTED), Ordering::Relaxed);
-            {
+            // SeqCst pairs with `waiters.fetch_add(1, SeqCst)` in `join()` so
+            // the 99% uncontended closes skip taking `done_lock` and condvar broadcast.
+            ticket.state.store(DONE, Ordering::SeqCst);
+            if self.waiters.load(Ordering::SeqCst) != 0 {
                 let _lock = self.done_lock.lock().unwrap_or_else(|e| e.into_inner());
-                ticket.state.store(DONE, Ordering::Release);
+                self.done.notify_all();
             }
-            self.done.notify_all();
             true
         }
 
@@ -3372,22 +3378,30 @@ mod closing {
             } else if self.run(ticket, close) {
                 Joined::Stolen
             } else {
+                self.waiters.fetch_add(1, Ordering::SeqCst);
                 let lock = self.done_lock.lock().unwrap_or_else(|e| e.into_inner());
                 #[cfg(test)]
                 self.waiting.store(true, Ordering::Release);
                 drop(self.done.wait_while(lock, |_| ticket.state.load(Ordering::Acquire) != DONE)
                     .unwrap_or_else(|e| e.into_inner()));
+                self.waiters.fetch_sub(1, Ordering::AcqRel);
                 Joined::Waited
             };
             (path, ticket.hr.load(Ordering::Relaxed))
         }
 
         fn worker(&self, close: impl Fn(&T) -> i32) {
-            struct Exit<'a>(&'a AtomicBool);
-            impl Drop for Exit<'_> {
-                fn drop(&mut self) { self.0.store(false, Ordering::Release); }
+            struct Exit<'a, T>(&'a Closer<T>);
+            impl<T> Drop for Exit<'_, T> {
+                fn drop(&mut self) {
+                    if self.0.workers_alive.fetch_sub(1, Ordering::AcqRel) <= 1 {
+                        self.0.alive.store(false, Ordering::Release);
+                        self.0.work.notify_all();
+                    }
+                }
             }
-            let _exit = Exit(&self.alive);
+            self.workers_alive.fetch_add(1, Ordering::AcqRel);
+            let _exit = Exit(self);
             loop {
                 let ticket = {
                     let queue = self.queue.lock().unwrap_or_else(|e| e.into_inner());
@@ -3412,14 +3426,27 @@ mod closing {
         CLOSER.get_or_init(|| {
             // Opt-in until matched route benchmarks and the visual gate confirm it.
             let on = std::env::var("LARP_ASYNC_CLOSE").is_ok_and(|v| v.trim() == "1");
-            tracing::info!(on, "perf: async command-list close worker (LARP_ASYNC_CLOSE)");
+            let count = if effective_frame_threads() >= 8 { 2 } else { 1 };
+            tracing::info!(on, workers = if on { count } else { 0 }, "perf: async command-list close worker (LARP_ASYNC_CLOSE)");
             if !on {
                 return None;
             }
             let closer = Arc::new(Closer::new());
-            let worker = closer.clone();
-            std::thread::Builder::new().name("larp-close".into()).spawn(move || worker.worker(native)).ok()?;
-            Some(closer)
+            let mut spawned = 0usize;
+            for i in 0..count {
+                let worker = closer.clone();
+                if std::thread::Builder::new()
+                    .name(format!("larp-close-{i}"))
+                    .spawn(move || {
+                        disable_thread_power_throttling();
+                        worker.worker(native);
+                    })
+                    .is_ok()
+                {
+                    spawned += 1;
+                }
+            }
+            (spawned > 0).then_some(closer)
         }).as_deref()
     }
 
@@ -3569,6 +3596,37 @@ mod closing {
                 worker.join().unwrap();
             });
             assert!(counts.iter().all(|v| v.load(Ordering::Relaxed) == 1));
+        }
+
+        #[test]
+        fn multi_worker_close_runs_each_ticket_once() {
+            let c = Closer::new();
+            let counts = (0..8_000).map(|_| AtomicU32::new(0)).collect::<Vec<_>>();
+            let close = |&i: &usize| {
+                counts[i].fetch_add(1, Ordering::Relaxed);
+                0
+            };
+            std::thread::scope(|s| {
+                let w0 = s.spawn(|| c.worker(close));
+                let w1 = s.spawn(|| c.worker(close));
+                std::thread::scope(|submitters| {
+                    for lane in 0..8 {
+                        let c = &c;
+                        submitters.spawn(move || {
+                            for i in (lane..8_000).step_by(8) {
+                                let Some(t) = c.enqueue(&i) else { close(&i); continue };
+                                assert_eq!(c.join(&t, close).1, 0);
+                            }
+                        });
+                    }
+                });
+                shutdown(&c);
+                w0.join().unwrap();
+                w1.join().unwrap();
+            });
+            assert!(counts.iter().all(|v| v.load(Ordering::Relaxed) == 1));
+            assert_eq!(c.waiters.load(Ordering::Acquire), 0);
+            assert!(!c.alive.load(Ordering::Acquire));
         }
     }
 

@@ -223,6 +223,20 @@ fn resolved_path(file: &File) -> Result<PathBuf, &'static str> {
 }
 
 fn file_id(file: &File) -> Result<[u64; 3], &'static str> {
+    #[repr(C)]
+    #[derive(Default)]
+    struct ByHandleFileInformation {
+        dw_file_attributes: u32,
+        ft_creation_time: [u32; 2],
+        ft_last_access_time: [u32; 2],
+        ft_last_write_time: [u32; 2],
+        dw_volume_serial_number: u32,
+        n_file_size_high: u32,
+        n_file_size_low: u32,
+        n_number_of_links: u32,
+        n_file_index_high: u32,
+        n_file_index_low: u32,
+    }
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetFileInformationByHandleEx(
@@ -231,8 +245,12 @@ fn file_id(file: &File) -> Result<[u64; 3], &'static str> {
             data: *mut u8,
             size: u32,
         ) -> i32;
+        fn GetFileInformationByHandle(
+            file: RawHandle,
+            info: *mut ByHandleFileInformation,
+        ) -> i32;
     }
-    // FILE_ID_INFO contains a volume serial and a 128-bit file ID.
+    // FILE_ID_INFO contains a volume serial and a 128-bit file ID (NTFS/ReFS).
     let mut id = [0u64; 3];
     // SAFETY: FileIdInfo (18), live handle, aligned output of the exact size.
     let ok = unsafe {
@@ -243,7 +261,21 @@ fn file_id(file: &File) -> Result<[u64; 3], &'static str> {
             size_of_val(&id) as u32,
         )
     };
-    (ok != 0).then_some(id).ok_or(UNVERIFIED)
+    if ok != 0 {
+        return Ok(id);
+    }
+    // Fallback for exFAT/FAT32 volumes where FileIdInfo returns ERROR_INVALID_PARAMETER.
+    let mut info = ByHandleFileInformation::default();
+    // SAFETY: live handle and writable 52-byte BY_HANDLE_FILE_INFORMATION struct.
+    let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) };
+    if ok != 0 {
+        return Ok([
+            u64::from(info.dw_volume_serial_number) | (1u64 << 63),
+            u64::from(info.n_file_index_high),
+            u64::from(info.n_file_index_low),
+        ]);
+    }
+    Err(UNVERIFIED)
 }
 
 fn same_location(path: &Path, resolved: &Path) -> bool {
