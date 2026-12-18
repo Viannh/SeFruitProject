@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Plug-and-Play · Build Optimal 6 GB VRAM · Mod Native C · Launcher Telemetri GPU</b><br/>
-  <i>Download → Klik dua kali <code>Play-SeFruitProject.cmd</code> → Langsung main 50–60 FPS (FSR FG 2x), bahkan di laptop 6 GB VRAM!</i>
+  <i>Download → Jalankan <code>SeFruitLauncher.exe</code> atau <code>Play-SeFruitProject.cmd</code> → Main di 70–78 FPS @ 1080p (DLSS Balanced + XeSS FG 2x), bahkan di laptop 6 GB VRAM!</i>
 </p>
 
 <p align="center">
@@ -15,16 +15,16 @@
 
 <p align="center">
   <a href="https://github.com/Viannh/SeFruitProject/releases/latest">
-    <img src="https://img.shields.io/badge/⬇_Download_Latest_Release-Windows_x64_Siap_Main-ff3f9e?style=for-the-badge&logo=github" alt="Download Latest Release" />
+    <img src="https://img.shields.io/badge/⬇_Download_Latest_Release-v1.7.2_Windows_x64-ff3f9e?style=for-the-badge&logo=github" alt="Download Latest Release" />
   </a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-ff3f9e?style=for-the-badge" alt="GPL-3.0" />
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-22d3ee?style=for-the-badge" alt="Windows x64" />
-  <img src="https://img.shields.io/badge/GPU-NVIDIA%20RTX%206GB%2B-34d399?style=for-the-badge" alt="NVIDIA RTX 6GB+" />
-  <img src="https://img.shields.io/badge/Upscaler-DLSS%20INT8%20M%20%2B%20FSR%203.1.6%20FG%202x-fbbf24?style=for-the-badge" alt="DLSS + FSR FG 2x" />
-  <img src="https://img.shields.io/badge/Build-x86--64--v3%20%2B%20PGO%20%2B%20Fat%20LTO-a78bfa?style=for-the-badge" alt="PGO + Fat LTO" />
+  <img src="https://img.shields.io/badge/Engine-VODKA%20v0.7.7%20%2B%20CPU--Prep%20v1.7.2-22d3ee?style=for-the-badge" alt="VODKA v0.7.7 + v1.7.2" />
+  <img src="https://img.shields.io/badge/GPU-NVIDIA%20RTX%206GB%2B%20%7C%20AMD%20%7C%20Intel-34d399?style=for-the-badge" alt="RTX 6GB+" />
+  <img src="https://img.shields.io/badge/Sweet_Spot_1080p-DLSS%20Balanced%20%2B%20XeSS%20FG%202x%20(73--78%20FPS)-fbbf24?style=for-the-badge" alt="DLSS Balanced + XeSS FG 2x" />
+  <img src="https://img.shields.io/badge/VRAM_Guard-Auto%20Smart%20Trim%20%2B%20F12%20Flush-a78bfa?style=for-the-badge" alt="Auto Smart Trim" />
 </p>
 
 ---
@@ -35,37 +35,123 @@
 
 ---
 
-## 📊 Bukti Performa & Benchmark Nyata (Log Telemetri Asli)
+## 📸 Galeri Foto Testing Live (`v1.7.1 – v1.7.2` · RTX 3060 Laptop 6 GB · `1920×1080`)
 
-Seluruh grafik dan angka di bawah ini direkam langsung dari sesi bermain nyata pada **ASUS ROG Strix G513RM** (*AMD Ryzen 7 6800H · NVIDIA RTX 3060 Laptop 6 GB · 32 GB DDR5 · Windows 11 · `1664×936` DLSS Performance INT8 Preset M + AMD FSR 3.1.6 FG 2x*).
+Seluruh screenshot di bawah ini diambil langsung dari sesi testing nyata lengkap dengan overlay performa asli di **ASUS ROG Strix G513RM** (*AMD Ryzen 7 6800H · NVIDIA RTX 3060 Laptop 6 GB [budget WDDM 5.1 GB] · 32 GB DDR5 · Windows 11*).
 
-### 1. Progres Optimasi A/B (FPS, Efisiensi CPU per Draw Call, & Keamanan 6 GB VRAM)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/v172_balanced_fg2x_street.jpg" alt="v1.7.2 1080p DLSS Balanced + XeSS FG 2x — 39 (78) FPS" width="100%" /><br/>
+      <b>⭐ Rekomendasi (v1.7.2): 1080p DLSS Balanced (<code>1120×624</code>) + XeSS FG 2x</b><br/>
+      <code>39 (78) FPS · 25.6 ms · VRAM 5.0/5.1 GB</code>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/v172_balanced_fg2x_garage.jpg" alt="1080p DLSS Balanced + Tex 1-down + XeSS FG 2x — 36 (73) FPS" width="100%" /><br/>
+      <b>⭐ Rekomendasi: Detail Karakter, Pohon Palem &amp; Bangunan</b><br/>
+      <code>36 (73) FPS · 27.8 ms · Tex 1-down · VRAM 5.0/5.1 GB</code>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/v172_balanced_fg2x_city.jpg" alt="1080p DLSS Balanced Vice City Street — 37 (74) FPS" width="100%" /><br/>
+      <b>⭐ Rekomendasi: Jalanan Vice City (Balanced + XeSS FG 2x)</b><br/>
+      <code>37 (74) FPS · 26.9 ms · p95 33.3 ms · 0 Crash</code>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/v171_perf_fg2x_highway.jpg" alt="1080p DLSS Performance + XeSS FG 2x Highway — 37 (74) FPS" width="100%" /><br/>
+      <b>Mode Headroom Maksimal: 1080p DLSS Performance (<code>848×480</code>) + XeSS FG 2x</b><br/>
+      <code>37 (74) FPS · 27.1 ms · VRAM 4.3/5.0 GB</code>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/v171_quality_native_waterfront.jpg" alt="1080p DLSS Quality Native FG OFF Waterfront — 39 FPS" width="100%" /><br/>
+      <b>Uji HD Native: 1080p DLSS Quality (<code>1280×720</code>) · FG OFF</b><br/>
+      <code>39 FPS Native · 25.8 ms · VRAM 4.4/5.1 GB</code>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/v171_quality_native_rain.jpg" alt="1080p DLSS Quality Native FG OFF Vice City Rain — 30 FPS" width="100%" /><br/>
+      <b>Uji Hujan &amp; Refleksi Vice City: 1080p DLSS Quality · FG OFF</b><br/>
+      <code>30 FPS Native · 33.6 ms · VRAM 5.1/5.1 GB (mentok limit)</code>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 📊 Bukti Performa & Benchmark A/B Nyata (Log Telemetri Asli)
+
+Seluruh angka di bawah ini diambil langsung dari log sesi `SeFruitProject` & CSV `nvidia-smi` pada **Ryzen 7 6800H + RTX 3060 Laptop 6 GB** dengan warm shader cache utuh (`7.997–8.264` pipeline, `shader_misses=0`).
+
+### 1. Hasil A/B `v1.7.1 – v1.7.2` (CPU-Prep `larp-gpu` & Multi-Worker `AsyncClose`)
+
+#### A. Spawn Stabil (`1080p DLSS Performance + XeSS FG 2x` · `~3.300 draws/frame` · `shader_misses=0`)
+
+| Konfigurasi | Avg Draws | CPU Prepare (avg / range) | CPU Prep / 1k Draws | Copies | Base FPS (XeSS FG 2x) | `p95` / `p99` | Frame >50 ms | Hitch Steady |
+|---|---:|---|---:|---:|---|---:|---:|---:|
+| **A0** (`v1.7.0` baseline) | `3.262` | `5,30 ms` (`4,5–6,5`) | `1,625 ms` | `0,48 ms` | `38,01` (`76,15`) | `27,99 / 32,27 ms` | `1` | `0` |
+| **B1** (3 patch CPU-prep `larp-gpu`, semua flag `0`) | `3.360` | `4,85 ms` (`4,4–5,3`) | **`1,443 ms` (-11,2%)** | `0,49 ms` | `37,37` (`74,99`) | `28,24 / 31,54 ms` | `1` | `0` |
+| **B2 (Pemenang `v1.7.1`)** (`B1` + `ASYNC_CLOSE` + `CBV_REUSE` + `STRIPED_SWEEP`, `SUBMIT_AHEAD=0`) | `3.327` | **`3,79 ms` (`3,2–4,8`)** | **`1,139 ms` (-29,9%)** | **`0,30 ms` (-37,5%)** | `37,35` (`74,89`) | `28,17 /` **`30,94 ms`** | **`0`** | **`0`** |
+| **B3** (`B2` + `LARP_SUBMIT_AHEAD=1`) | `3.402` | `4,14 ms` (`3,8–4,8`) | `1,217 ms` | `0,30 ms` | `36,43` (`73,28`) | `28,81 / 41,62 ms` *(regresi)* | `9` | `3` |
+
+> [!NOTE]
+> Uji A/B membuktikan `LARP_SUBMIT_AHEAD=1` justru memicu regresi `p99` **`+10,7 ms`** (`30,94 → 41,62 ms`) di laptop 6 GB karena thread tunggalnya menumpuk antrean 881 list (`27,5 ms/frame`). Karena itu `run-sefruit.ps1` mengunci `LARP_SUBMIT_AHEAD=0` sambil tetap mendukung override A/B user secara bersih.
+
+#### B. Stress Test Berat Vice City — Kekacauan Polisi Wanted 6★ (`~6.400–6.600 draws/frame`, lonjakan `12.000+` draws)
+
+| Metrik Puncak Chaos (Vice City · Jack of Hearts) | **A0 (`v1.7.0` baseline)** | **B2 (`v1.7.1` CPU-Prep)** | Peningkatan Terukur |
+|---|---:|---:|---|
+| **Base FPS Puncak Chaos (`~6.400–6.600 draws`)** | `20,8 FPS` (`48,1 ms`) | **`29,2 – 29,9 FPS`** (`33,5–34,3 ms`) | **+8,4 s/d +9,1 FPS (+40% – +44%)** |
+| **CPU Prepare (rata-rata 5 dtk puncak chaos)** | `18,8 ms` (`copies 0,8 ms`) | **`8,2 – 8,9 ms`** (`copies 0,6 ms`) | **-9,9 s/d -10,6 ms (-53%)** |
+| **Freeze Terparah di `~12.000+` Draws** | `258,9 ms` (`prep 205,9 ms`) | **`69,5 – 71,1 ms`** (`prep 10,9–12,8 ms`) | **Freeze CPU 3,6× lebih singkat** |
+| **Rata-rata Vice City Berat (`≥ 3.800 draws`)** | `32,43 FPS` (`avg 4.616 draws`) | **`34,34 FPS`** (`avg 5.119 draws`, +10,9% lebih padat) | **+1,91 FPS avg · +8,4 FPS minimum** |
+
+#### C. `v1.7.2` 2-Worker Lock-Free `AsyncClose` (`1080p DLSS Balanced + XeSS FG 2x`)
+
+| Metrik (`mod closing` di `host.rs`) | **`v1.7.1` (1-worker `larp-close`)** | **`v1.7.2` (2-worker + lock-free `waiters` + `CAP=256`)** | Peningkatan Terukur |
+|---|---:|---:|---|
+| **`AsyncClose stolen` / frame** | `38,70` | **`12,46 – 23,88`** | **-45% s/d -68% lebih sedikit dicuri main thread** |
+| **Latensi `AsyncClose join`** | `727,3 µs` | **`255 – 618 µs`** | **Hingga -65% lebih rendah** |
+| **Rata-rata `thin_wait_ms` saat hitch** | `33,55 ms` | **`20,85 ms`** | **-37,9% lebih singkat** |
+| **Base FPS / XeSS FG 2x di Vice City** | `35,75` (`72,95` FG) | **`37,92` (`72,9–78` FG)** | `0` crash (`Exit: 0 (OK)`) |
+
+---
+
+### 2. Panduan Pilihan Setting 1080p & DLSS 5 di 6 GB VRAM (Terukur)
+
+| Preset 1080p (`v1.7.1 – v1.7.2`, RTX 3060 6 GB) | Resolusi Internal | Base FPS (Kota / Terbuka) | FPS Tampil (FG) | `p95 / p99` (Kota) | Status VRAM | Rekomendasi |
+|---|---|---:|---:|---:|---|---|
+| **⭐ DLSS Balanced (`auto-int8`) + Tex 1-down + XeSS FG 2x** | `1120×624` (`0.58`) | `35,8 – 39,0` | **`73 – 78 FPS`** | **`33,3 / 43,4 ms`** | `5,0–5,2 / 5,1 GB` | **Paling seimbang: jauh lebih tajam & stabil 70+ FPS (`0` crash)** |
+| **DLSS Performance (`m-perf`) + Tex 1-down + XeSS FG 2x** | `848×480` (`0.44`) | `34,3 – 38,9` | `71 – 76 FPS` | `28,2–38,8 / 30,9–48,7 ms` | `4,3–5,3 / 5,1 GB` | **VRAM paling lega untuk kejar-kejaran 6★ lama** |
+| **DLSS Quality (`auto-int8`) + Tex 1-down + FG OFF (Native)** | `1280×720` (`0.67`) | `30,0 – 39,5` | `30 – 39,5 FPS` | `43,5 / 59,9 ms` (`40` hitch) | `5,1 / 5,1 GB` *(mentok)* | Sangat tajam, tapi jitter kasar tanpa FG (wajib **cap 30 FPS** kalau mau native) |
+| **DLSS Quality (`auto-int8`) + Tex 2-down + XeSS FG 2x** | `1280×720` (`0.67`) | `36,9` *(pra-crash)* | `74,7` *(pra-crash)* | `35,6 / 49,2 ms` | **`5,56 GB` OOM** | **Tidak disarankan di 6 GB** (crash `0xC0000409` di 156 dtk) |
+| **DLSS 5 Neural Rendering (`openNR 310.9.16`)** | `50%` NR | — | — | — | Di-pause di `4,8–5,0 / 5,1 GB` | Fix `exFAT` sukses (`v1.7.2`), tapi **butuh GPU 8–12 GB+ VRAM** (otomatis di-pause di 6 GB) |
+
+---
+
+### 3. Progres Optimasi Lengkap (`Generic Build → v1.7.2`)
 
 <p align="center">
   <img src="assets/benchmark_progression.png" alt="SeFruitProject Verified A/B Performance Progression" width="100%" />
 </p>
 
-| Tahap Optimasi | Avg Draws / Frame | CPU Prep per Draw | Avg Base FPS (Median / Max) | FSR FG 2x | Avg GPU Wait | Peak VRAM (Min Free) | Warm Boot |
-|---|---:|---:|---|---|---:|---:|---:|
-| Generic Build (Baseline) | `5.727` | `1,952 µs/draw` | `23,14` (`22,9` / `30,0`) | `~46,3 FPS` | `0,27 ms` | `5.967 MiB` (`28 MiB`) | ~7,5 mnt |
-| + `LARP_LAZY_PIPELINES=1` | `5.031` | `1,949 µs/draw` | `25,54` (`25,6` / `27,9`) | `~51,1 FPS` | `0,00 ms` | `5.826 MiB` (`169 MiB`) | ~9 dtk |
-| + **PGO + Fat LTO + Coalesce + Async Compute** | `6.890` *(+37% lebih padat)* | `1,670 µs/draw` **(-14,3%)** | `25,74` (`25,6` / `29,0`) | `~51,5 FPS` | `0,00 ms` | `5.971 MiB` (`24 MiB`) | **9,5 dtk** |
-| + **6 GB Smart Trim (`settings.ini`)** | `6.671` | **`1,649 µs/draw` (-15,5%)** | `26,43` (`26,8` / `29,7`) | `~52,9–59,4 FPS` | **`0,00 ms`** | `5.962 MiB` (`33 MiB`) | **9,5 dtk** |
-| **57,4-Menit Marathon Nonstop** | `4.499` *(Max `9.851`)* | `9,43 ms` avg | **`27,09` (`27,9` / `30,9`)** | **`~54,2–60 FPS`** | **Med `0,00 ms`** | `5.943 MiB` (`52 MiB`) | **9,5 dtk** |
-| + **Neo Pack (`CARD_RESERVE` + `RECORD_PRIORITY` + `RT_COUNTS`)** | `2.487` *(Interior RT 401 MB)* | `5,53 ms` avg | `29,21` (`30,0` / `30,0`) | `~58,4–60 FPS` | `0,00 ms` | `5.772 MiB` (`223 MiB` free) | `9,1 dtk` |
-| **v1.1.0 (`VODKA v0.5.0` CPU Waves 1–8 + `perf_opt` v3 + Intel XeSS 3.0.2 FG 2x)** | `3.195` *(Max `7.297`)* | `7,30 ms` avg (-34,3%) | `33,91` (`31,0` / `60,0`) | `~65–71,4 FPS` XeSS FG 2x | Med `0,90 ms` | `5.872 MiB` (`123 MiB` free) | ~10 dtk |
-| **v1.1.2 (`VODKA v0.5.1` Hotfix + 936p Medium + Draw Distance Penuh `LOD 1.00`)** | **`5.227`** *(Max `8.064`)* | **`7,57 ms` (`1,449 µs/draw`!)** | **`31,69` (`32,0` / `34,8`)** | **`62,6–65,1 FPS` XeSS FG 2x** | **`0,45 ms` (-71%)** | `5.961 MiB` (`34 MiB` free) | **~10 dtk** |
+| Tahap Optimasi | Avg Draws / Frame | CPU Prep | Avg Base FPS | Frame Gen Tampil | Peak VRAM | Warm Boot |
+|---|---:|---:|---:|---:|---:|---:|
+| Generic Build (Baseline, `936p`) | `5.727` | `1,952 µs/draw` | `23,14` | `~46,3 FPS` (FSR 2x) | `5.967 MiB` | ~7,5 mnt |
+| + **PGO + Fat LTO + Coalesce + Async Compute (`936p`)** | `6.890` | `1,670 µs/draw` | `25,74` | `~51,5 FPS` (FSR 2x) | `5.971 MiB` | `9,5 dtk` |
+| **v1.1.0 (`VODKA v0.5.0` + `perf_opt` v3 + XeSS FG 2x)** | `3.195` | `7,30 ms` avg | `33,91` | `~65–71,4 FPS` (XeSS 2x) | `5.872 MiB` | `~10 dtk` |
+| **v1.1.2 (`VODKA v0.5.1` + `936p` Full `LOD 1.00`)** | `5.227` | `1,449 µs/draw` | `31,69` | `62,6–65,1 FPS` (XeSS 2x) | `5.961 MiB` | `~10 dtk` |
+| **v1.7.0 (`VODKA v0.7.7` + Auto Smart Trim + `1080p` + Launcher v2.0.2)** | `3.262` | `5,30 ms` (`1,625 µs/draw`) | `38,01` | `76,15 FPS` (XeSS 2x) | `5.533 MiB` | `~15 dtk` |
+| **v1.7.1 (`+` 3 Patch CPU-Prep `larp-gpu` + Flag `B2` @ `1080p`)** | `3.327` *(spawn)* / `5.119` *(6★ kota)* | **`3,79 ms`** (`1,139 µs/draw` **-29,9%**) | `37,35` *(spawn)* / `34,34` *(6★ kota)* | `74,9 FPS` *(0 frame >50 ms)* | `5.136 MiB` *(spawn)* | `~15 dtk` |
+| **v1.7.2 (`+` 2-Worker Lock-Free `AsyncClose` + Fix `exFAT` DLSS 5 NR + `1080p` Balanced)** | `4.546` *(kota)* | **`6,22–6,32 ms`** (`stolen -45–68%`) | **`35,8 – 39,0`** | **`73 – 78 FPS`** (XeSS 2x) | `5.105 MB` `card_mb` | `~15 dtk` |
 
----
-
-### 2. Uji Ketahanan 57,4 Menit Nonstop (`647` Jendela 5-Detik · `0` Crash · `0` WDDM Collapse)
+<details>
+<summary><b>📋 Lihat Uji Ketahanan 57,4 Menit Nonstop (647 Jendela · 0 Crash · 0 Memory Leak)</b></summary>
 
 <p align="center">
   <img src="assets/marathon_57min_timeline.png" alt="SeFruitProject 57.4-Minute Nonstop Gameplay Telemetry" width="100%" />
 </p>
-
-<details>
-<summary><b>📋 Lihat Rincian Stabilitas per 10 Menit (Nol Memory Leak / Nol Degradasi)</b></summary>
 
 | Rentang Sesi | Avg Base FPS | Min FPS | Avg Draws | CPU Prep | GPU Wait | Catatan |
 |---|---:|---:|---:|---:|---:|---|
@@ -74,45 +160,43 @@ Seluruh grafik dan angka di bawah ini direkam langsung dari sesi bermain nyata p
 | Menit `20 – 30` | `25,41` | `16,2` | `5.458` | `11,93 ms` | `0,67 ms` | Zona kota padat |
 | Menit `30 – 40` | `26,11` | `3,4` | `5.147` | `13,30 ms` | `0,42 ms` | 2 momen transisi loading CPU (~10 dtk total) |
 | Menit `40 – 50` | **`28,47`** | **`20,5`** | `3.711` | `6,99 ms` | `0,69 ms` | Tetap prima mendekati jam pertama |
-| Menit `50 – 57` | **`27,42`** | `18,4` | `4.039` | `7,75 ms` | `0,71 ms` | `Exit: 0 (OK)`, `0` FSR FG errors, `0` pager refusals |
+| Menit `50 – 57` | **`27,42`** | `18,4` | `4.039` | `7,75 ms` | `0,71 ms` | `Exit: 0 (OK)`, `0` FG errors, `0` pager refusals |
 
 </details>
 
 ---
 
-## ✨ Fitur Utama SeFruitProject
+## ✨ Fitur Utama SeFruitProject (`v1.7.2`)
 
-- **🚀 Plug-and-Play Launcher ([`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd) + [`run-sefruit.ps1`](run-sefruit.ps1)):** Otomatis setup folder game, otomatis unduh runtime resmi SHA-256 (`D3D12`, `DLSS`, `FSR 3.1.6`, `SDL3`, `DLSS INT8`), atur NVIDIA Shader Heap, bersihkan aplikasi pemakan VRAM, dan rekam log telemetri GPU.
-- **⚡ Engine Custom Build ([`SeFruitProject.exe`](SeFruitProject.exe) — Basis `VODKA v0.5.0` + `x86-64-v3` + Fat LTO):** Membawa **8 gelombang optimasi CPU `v0.5.0` (+27% City FPS, `-34,3%` CPU prep)**, **Intel XeSS 3.0.2 Frame Generation 2x** (jalan di GPU NVIDIA RTX & CPU AMD Ryzen — tembus **`65–71,4 FPS` aktual!**), fix objek hitam/pohon NVIDIA (`#109`), fix cahaya matahari RT indoor (`#66`), **preload compute pipeline + bar `"Loading pipeline cache"`** (0 stalls), dan **HUD FPS Transparan Tengah-Atas (`F9`)**.
-- **🛡️ 2 Mod Native C Asli SeFruitProject:** [`mods/vram_guard.dll`](mods/vram_guard/src/vram_guard.c) (anti kolaps 3 FPS WDDM di 6 GB VRAM) & [`mods/perf_opt.dll`](mods/perf_opt/src/perf_opt.c) **v3** (Dynamic LOD dual-rate hysteresis otomatis jalan kaki vs nyetir + per-frame population clamp yang memangkas draw calls hingga `-35%` + `F6` Safe Waypoint Teleport).
-- **🎛️ Preset 6 GB VRAM "Smart Trim" ([`data/7952987A/settings.ini`](data/7952987A/settings.ini)):** `1664×936` DLSS Perf INT8 Preset M + AMD FSR 3.1.6 FG 2x + 50 trim grafis presisi tanpa merusak visual utama.
-- **🧩 Porting Patch Performa Zero-Cache-Rebuild dari LarpCity Neo:** `LARP_OPT_RECORD_PRIORITY=1`, `LARP_NEO_RT_COUNTS_ON_CARD=1`, `LARP_NEO_CARD_RESERVE=1` (`LARP_NEO_CARD_TRIM=0` agar tidak memicu micro-stutter eviksi tekstur), dan `LARP_ASYNC_PIPELINES=1`.
+- **⚡ Basis `VODKA v0.7.7` + Patch CPU-Prep `v1.7.1 – v1.7.2` (Zero Shader Rebuild):**
+  - [`descriptor/host.rs`](src-engine/crates/larp-gpu/src/descriptor/host.rs): copy tunggal langsung `shadow → shader-visible` di `HostHeap::copy_bundle` (memangkas setengah kerja copy & panggilan D3D12 COM).
+  - [`pipeline.rs`](src-engine/crates/larp-gpu/src/pipeline.rs): fast-path `OnceLock` `skip_hashes()` sebelum dereference pipeline + `#[inline]`.
+  - [`draw.rs`](src-engine/crates/larp-gpu/src/draw.rs): batching refresh vertex+index non-owned dalam satu lock `defer_refresh_batch` + pemangkasan panggilan ulang `sync_epochs` & `seen.textures_now`.
+  - [`host.rs`](src-engine/crates/larp-gpu/src/host.rs): **2 worker `larp-close` + fast-path lock-free `waiters` + `CAP=256`** untuk `LARP_ASYNC_CLOSE=1`.
+  - [`dlss/nr/runtime.rs`](src-engine/crates/larp-gpu/src/dlss/nr/runtime.rs): fallback `GetFileInformationByHandle` di `file_id()` sehingga **DLSS 5 Neural Rendering (`openNR`)** lolos verifikasi pada drive **`exFAT` / `FAT32`** tanpa menurunkan keamanan SHA-256.
+- **🛡️ Auto Smart Trim & Tombol Flush VRAM Instan (`F12` / `L1+R1+Down`):** Menjaga VRAM 6 GB aman di bawah batas WDDM secara otomatis (`Calm → Guard → Trim`) dan bisa flush manual kapan saja di tengah misi tanpa restart.
+- **🖥️ Launcher Desktop Modern (`SeFruitLauncher.exe` v2.0.2 + [`run-sefruit.ps1`](run-sefruit.ps1)):** Deteksi otomatis GPU (NVIDIA/AMD/Intel) & kapasitas VRAM, unduh + verifikasi SHA-256 runtime resmi, dukungan penuh override A/B `LARP_*`, dan pencatatan telemetri GPU per detik (`runs/*.csv`, `results.md`).
+- **🛠️ 2 Mod Native C Asli SeFruitProject:** [`mods/vram_guard.dll`](mods/vram_guard/src/vram_guard.c) (reservasi VRAM dinamis via `IDXGIAdapter3`) & [`mods/perf_opt.dll`](mods/perf_opt/src/perf_opt.c) **v4.0** (Dynamic Population berbasis moving-average frame-time + Dynamic LOD `0.65–0.80` + `F6` Safe Waypoint Teleport).
 
 ---
 
 ## 🎮 Cara Pakai & Penempatan Folder
 
-### Di Mana Menaruh Folder `SeFruitProject`?
-**Bebas ditaruh di folder terpisah mana saja** (misalnya `D:\SeFruitProject` atau `C:\Games\SeFruitProject`) — **TIDAK perlu ditaruh di dalam folder game!** Jangan menimpa folder game atau folder launcher lain.
+**Bebas ditaruh di folder terpisah mana saja** (misalnya `D:\SeFruitProject`) — **jangan menimpa folder game!**
 
 ```text
-E:\FolderGameKu\GTA6\           <-- Folder game Anda (berisi game_scarlett_master.exe), bebas di drive mana saja
+E:\FolderGameKu\GTA6\           <-- Folder game Anda (berisi game_scarlett_master.exe)
 D:\SeFruitProject\              <-- Ekstrak SeFruitProject di folder terpisah mana saja
-  ├── Play-SeFruitProject.cmd   <-- Klik dua kali ini untuk main!
+  ├── SeFruitLauncher.exe       <-- Launcher GUI Modern (v2.0.2)
+  ├── Play-SeFruitProject.cmd   <-- Atau klik dua kali langsung untuk main!
   ├── SeFruitProject.exe
-  ├── game-path.txt             <-- Otomatis dibuat saat pertama jalan (menyimpan alamat folder game Anda)
-  └── cache\                    <-- Otomatis dibuat saat start pertama (atau copy folder cache\ kompatibel ke sini!)
+  ├── game-path.txt             <-- Otomatis dibuat saat pertama jalan
+  └── cache\                    <-- Otomatis dibuat (boot hangat ~15 dtk mulai sesi ke-2)
 ```
 
-### Langkah Menjalankan
-1. Buka halaman **[Releases Terbaru](https://github.com/Viannh/SeFruitProject/releases/latest)**, unduh **`SeFruitProject-v1.0.2-win64.zip`**, lalu ekstrak ke folder terpisah mana saja (contoh `D:\SeFruitProject`).
-2. *(Opsional — 0% Rebuild Cache)* Jika sebelumnya sudah punya folder `cache\` dari build upstream `v0.4.14` / `v0.4.15` di GPU & driver NVIDIA yang sama, tinggal **copy folder `cache\` tersebut ke `SeFruitProject\cache\`** agar langsung boot ~9 detik tanpa compile ulang shader!
-3. Klik dua kali **[`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd)**.
-4. Pada pemakaian pertama:
-   - Jika folder game tidak berada tepat di sebelah folder `SeFruitProject` (`.\Game` atau `..\Game`), launcher akan meminta Anda menempel (*paste*) alamat folder yang berisi `game_scarlett_master.exe` **satu kali saja** (tersimpan di `game-path.txt`).
-   - Script otomatis mengunduh & memverifikasi runtime resmi (~15 detik).
-   - **Deteksi Cache Pintar (Anti Blackscreen):** Jika folder `cache\` masih kosong, launcher otomatis memakai `LARP_LAZY_PIPELINES=0` agar shader & pipeline di-*compile* di awal lengkap dengan *progress bar* (mencegah *blackscreen* / layar beku saat pertama kali main). Mulai sesi ke-2 (atau jika sudah menyalin `cache\` hangat), launcher otomatis beralih ke `LARP_LAZY_PIPELINES=1` (**boot cepat ~9 detik**)!
-   - *(Ingin ganti lokasi folder game nanti? Hapus `game-path.txt` atau jalankan `run-sefruit.ps1 -ReconfigureGamePath`.)*
+1. Unduh paket terbaru dari **[Releases Terbaru](https://github.com/Viannh/SeFruitProject/releases/latest)** dan ekstrak ke folder terpisah.
+2. Jalankan **`SeFruitLauncher.exe`** atau klik dua kali **[`Play-SeFruitProject.cmd`](Play-SeFruitProject.cmd)**.
+3. Pada pemakaian pertama, arahkan sekali ke folder yang berisi `game_scarlett_master.exe` — seluruh runtime resmi (`D3D12`, `DLSS`, `DLSS INT8`, `FSR 3.1.6`, `XeSS`, `SDL3`) & profil NVIDIA Shader Heap diatur otomatis.
 
 ---
 
@@ -120,12 +204,11 @@ D:\SeFruitProject\              <-- Ekstrak SeFruitProject di folder terpisah ma
 
 | Tombol | Fungsi |
 |---|---|
-| `F8` | Buka/Tutup **Menyoo DX12** trainer & Mission Launcher ([`joeplenty/menyoo-dx12`](https://github.com/joeplenty/menyoo-dx12)) *(tutup saat main agar FPS maksimal)* |
+| `F12` *(atau `L1 + R1 + Bawah`)* | **Smart Trim VRAM Flush Instan** (bersihkan heap idle di tengah game, 0 restart) |
 | `F9` | Ganti tampilan overlay performa (Off / Simple / Full) |
-| `F10` | Menu pengaturan grafis live |
+| `F10` | Menu pengaturan grafis live (Upscaler, FG, Texture Detail, DLSS 5 NR, dll.) |
 | `F6` | Teleport aman ke Waypoint peta (`perf_opt.dll`) |
-| `Shift + F6` | Toggle Auto-Teleport saat menaruh Waypoint |
-| `Alt + F6` | Toggle Dynamic Population Optimizer |
+| `Ctrl + F6` | Hot-reload `perf_opt.ini` tanpa restart |
 | `Ctrl + F11` | Reload `vram_guard.ini` & refresh reservasi VRAM |
 
 ---
@@ -133,5 +216,5 @@ D:\SeFruitProject\              <-- Ekstrak SeFruitProject di folder terpisah ma
 ## 🙏 Sumber & Kredit
 
 Lihat rincian penuh di **[`CREDITS.md`](CREDITS.md)**:
-- **Upstream Open-Source:** [larpcity/larp](https://github.com/larpcity/larp), [skuza-oss/vodka](https://github.com/skuza-oss/vodka), [larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo), [joeplenty/menyoo-dx12](https://github.com/joeplenty/menyoo-dx12), [outcome/VI-Ultrawide](https://github.com/outcome/VI-Ultrawide), [sdli1995/dlssg_for_sm86](https://github.com/sdli1995/dlssg_for_sm86).
-- **Karya Asli SeFruitProject (`Viannh/SeFruitProject`):** `vram_guard.dll`, `perf_opt.dll`, integrasi patch Neo + build PGO `x86-64-v3`, preset 6 GB Smart Trim, dan *plug-and-play telemetry launcher*.
+- **Upstream Open-Source:** [larpcity/larp](https://github.com/larpcity/larp), [skuza-oss/vodka](https://github.com/skuza-oss/vodka), [larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo), [outcome/VI-Ultrawide](https://github.com/outcome/VI-Ultrawide), [sdli1995/dlssg_for_sm86](https://github.com/sdli1995/dlssg_for_sm86), [clshortfuse/openNR](https://github.com/clshortfuse/openNR).
+- **Karya Asli SeFruitProject (`Viannh/SeFruitProject`):** patch CPU-prep `larp-gpu` & 2-worker lock-free `AsyncClose` (`v1.7.1–v1.7.2`), fix verifikasi `exFAT` DLSS 5 NR, Auto Smart Trim + flush `F12`, `vram_guard.dll`, `perf_opt.dll`, preset 6 GB Smart Trim, `SeFruitLauncher.exe` v2.0.2, dan *plug-and-play telemetry launcher*.
