@@ -375,6 +375,25 @@ if ($vramTotalMiB -le 6656 -and $lcfg.resolution -eq '1920x1080' -and $lcfg.upsc
     $upscalerScale = '0.44'
 }
 
+# Preserve explicit caller A/B and telemetry LARP_* overrides across env cleanup
+$preservedLarpKeys = @(
+    'LARP_SUBMIT_AHEAD',
+    'LARP_ASYNC_CLOSE',
+    'LARP_CBV_SCRATCH_REUSE',
+    'LARP_STRIPED_SWEEP',
+    'LARP_THIN_THREADS',
+    'LARP_BUNDLE_RUNS',
+    'LARP_SEND_AS_PREPARED',
+    'LARP_CARD_TIMES'
+)
+$userLarpOverrides = @{}
+foreach ($k in $preservedLarpKeys) {
+    $val = [Environment]::GetEnvironmentVariable($k, 'Process')
+    if (-not [string]::IsNullOrWhiteSpace($val)) {
+        $userLarpOverrides[$k] = $val.Trim()
+    }
+}
+
 # Clean LARP_* environment
 Get-ChildItem env:LARP_* -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item "env:$($_.Name)" }
 
@@ -520,11 +539,21 @@ if ($lcfg.engine_boost) {
     $env:LARP_THIN_EARLY_PRIORITY = '1'
     $env:LARP_PSO_PREBIND         = '1'
     $env:LARP_TEXTURE_AT_CACHE    = '1'
+    $env:LARP_ASYNC_CLOSE         = '1'
+    $env:LARP_CBV_SCRATCH_REUSE   = '1'
+    $env:LARP_STRIPED_SWEEP       = '1'
+    # Keep LARP_SUBMIT_AHEAD=0: A/B benchmark on RTX 3060 6GB showed +10.7ms p99 regression & hitches
+    $env:LARP_SUBMIT_AHEAD        = '0'
     $env:VODKA_SCOPED_BARRIERS    = '1'
     $env:VODKA_BATCH_DETILE       = '1'
 }
 if ($vramTotalMiB -gt 6656) {
     $env:LARP_KEEP_GRAPHICS_PIPELINES = 'base'
+}
+
+# Re-apply explicit caller A/B overrides (takes priority over script defaults)
+foreach ($entry in $userLarpOverrides.GetEnumerator()) {
+    [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
 }
 
 $engineArgs = @(
@@ -533,7 +562,15 @@ $engineArgs = @(
     '--', '-skipToIIS'
 )
 
-$boostLabel = if ($lcfg.engine_boost) { 'ON (v0.7.7 VSH5 + BLAS Compact + 4MB Copy Slabs + Bind Trim + Auto Smart Trim)' } else { 'Standard' }
+$abActive = @()
+foreach ($k in $preservedLarpKeys) {
+    $v = [Environment]::GetEnvironmentVariable($k, 'Process')
+    if (-not [string]::IsNullOrWhiteSpace($v)) {
+        $abActive += "$($k.Replace('LARP_', ''))=$v"
+    }
+}
+$abSuffix = if ($abActive.Count -gt 0) { " | A/B: $($abActive -join ', ')" } else { '' }
+$boostLabel = if ($lcfg.engine_boost) { "ON (v0.7.7 VSH5 + BLAS Compact + 4MB Copy Slabs + CPU-Prep Trim + Auto Smart Trim)$abSuffix" } else { "Standard$abSuffix" }
 Write-Host '====================================================================' -ForegroundColor Cyan
 Write-Host " SeFruitProject — $($lcfg.preset.ToUpper()) ($($lcfg.resolution) | $($lcfg.upscaler.ToUpper()) $($lcfg.upscaler_mode) | $($lcfg.frame_generator.ToUpper()) FG $($lcfg.frame_gen))" -ForegroundColor Cyan
 Write-Host '====================================================================' -ForegroundColor Cyan

@@ -6298,19 +6298,19 @@ impl State {
         }
         #[cfg(feature = "diagnostics")]
         INPUT_SETS[usize::from(vertex_stands && index_stands)].fetch_add(1, Ordering::Relaxed);
+        let mut vertex_views = [D3D12_VERTEX_BUFFER_VIEW::default(); 32];
+        let mut vertex_count = 0usize;
+        let mut vertex_whole = true;
         if !vertex_stands {
             self.input_vertex = None;
             self.input_copies.retain(|c| c.0);
             // Whether every slot the layout reads got its host copy (one
             // without is asked again by the next draw).
-            let mut whole = true;
-            let mut views = [D3D12_VERTEX_BUFFER_VIEW::default(); 32];
-            let mut count = 0;
-            for (slot, (view, &v)) in views.iter_mut().zip(&self.vertex).enumerate() {
+            for (slot, (view, &v)) in vertex_views.iter_mut().zip(&self.vertex).enumerate() {
                 if slots & 1 << slot == 0 {
                     continue;
                 }
-                count = slot + 1;
+                vertex_count = slot + 1;
                 if v.address == 0 || v.size == 0 {
                     continue;
                 }
@@ -6318,10 +6318,9 @@ impl State {
                     return false;
                 };
                 let Some(shadow) = shadow.cloned() else {
-                    whole = false;
+                    vertex_whole = false;
                     continue;
                 };
-                shadow.refresh(list, v.address, u64::from(v.size), Ask::sized(Who::Vertex, u64::from(v.size)));
                 *view = D3D12_VERTEX_BUFFER_VIEW {
                     BufferLocation: shadow.gpu(v.address),
                     SizeInBytes: v.size,
@@ -6329,16 +6328,8 @@ impl State {
                 };
                 self.input_copies.push((false, shadow, v.address, u64::from(v.size)));
             }
-            // SAFETY: an open list; the views name live host buffers.
-            unsafe {
-                if count > 0 {
-                    l.IASetVertexBuffers(0, Some(&views[..count]));
-                }
-            }
-            if whole {
-                self.input_vertex = Some(vertex_key);
-            }
         }
+        let mut index_view: Option<D3D12_INDEX_BUFFER_VIEW> = None;
         if !index_stands {
             self.input_index = None;
             self.input_copies.retain(|c| !c.0);
@@ -6346,15 +6337,67 @@ impl State {
             let Some(shadow) = self.memo.find(v.address, u64::from(v.size), Asker::Index) else {
                 return false;
             };
-            shadow.refresh(list, v.address, u64::from(v.size), Ask::sized(Who::Index, u64::from(v.size)));
-            let view = D3D12_INDEX_BUFFER_VIEW {
+            index_view = Some(D3D12_INDEX_BUFFER_VIEW {
                 BufferLocation: shadow.gpu(v.address),
                 SizeInBytes: v.size,
                 Format: DXGI_FORMAT(v.format as i32),
-            };
+            });
+            self.input_copies.push((true, shadow, v.address, u64::from(v.size)));
+        }
+        // Refresh newly resolved vertex + index buffers together: owned copies
+        // stay on the lock-free `held_lately` path, while >= 2 non-owned copies
+        // take the list's deferred lock once via `defer_refresh_batch`.
+        if !vertex_stands || !index_stands {
+            let mut non_held = 0usize;
+            for &(is_index, ref shadow, address, len) in &self.input_copies {
+                let is_new = if is_index { !index_stands } else { !vertex_stands };
+                if !is_new {
+                    continue;
+                }
+                let who = if is_index { Who::Index } else { Who::Vertex };
+                if shadow.only_held() {
+                    shadow.place.asked(who);
+                    shadow.owned_use(list, address, len, Ask::sized(who, len));
+                } else {
+                    non_held += 1;
+                }
+            }
+            if non_held == 1 {
+                for &(is_index, ref shadow, address, len) in &self.input_copies {
+                    let is_new = if is_index { !index_stands } else { !vertex_stands };
+                    if is_new && !shadow.only_held() {
+                        let who = if is_index { Who::Index } else { Who::Vertex };
+                        shadow.refresh(list, address, len, Ask::sized(who, len));
+                        break;
+                    }
+                }
+            } else if non_held >= 2 {
+                list.defer_refresh_batch(|batch| {
+                    for &(is_index, ref shadow, address, len) in &self.input_copies {
+                        let is_new = if is_index { !index_stands } else { !vertex_stands };
+                        if is_new && !shadow.only_held() {
+                            let who = if is_index { Who::Index } else { Who::Vertex };
+                            shadow.place.asked(who);
+                            batch.refresh(shadow, address, len, Ask::sized(who, len));
+                        }
+                    }
+                });
+            }
+        }
+        if !vertex_stands {
+            // SAFETY: an open list; the views name live host buffers.
+            unsafe {
+                if vertex_count > 0 {
+                    l.IASetVertexBuffers(0, Some(&vertex_views[..vertex_count]));
+                }
+            }
+            if vertex_whole {
+                self.input_vertex = Some(vertex_key);
+            }
+        }
+        if let Some(view) = index_view {
             // SAFETY: an open list; the view names a live host buffer.
             unsafe { l.IASetIndexBuffer(Some(&view)) };
-            self.input_copies.push((true, shadow, v.address, u64::from(v.size)));
             self.input_index = Some(index_key);
         }
         true
@@ -6608,7 +6651,7 @@ impl State {
         let promoted_cache_on = promoted_stage_cache_enabled();
         let pso_raw = p.pso.as_raw() as usize;
         let mut writes_buffers = false;
-        for stage in &p.stages {
+        for (stage_idx, stage) in p.stages.iter().enumerate() {
             let t = stage.translated();
             let plan = &stage.plan;
             // Diagnostics, with the fed heap's check: what the stage's roots
@@ -6680,7 +6723,9 @@ impl State {
             } else {
                 None
             };
-            self.sent.sync_epochs(compute, epochs(), p.static_data_params, p.rtas_params);
+            if stage_idx > 0 || plan.lists || plan.memory || stage.heap_structures {
+                self.sent.sync_epochs(compute, epochs(), p.static_data_params, p.rtas_params);
+            }
             let has_promoted_views = !stage.promoted_table_srvs.is_empty()
                 || stage.promoted_bundle.is_some()
                 || !stage.promoted_table_uavs.is_empty()
@@ -6761,7 +6806,9 @@ impl State {
                         once!("draw: dropped, a stage binds promoted table SRVs without a bound view heap");
                         return false;
                     };
-                    self.seen.textures_now(list);
+                    if stage_idx > 0 || plan.lists || plan.memory {
+                        self.seen.textures_now(list);
+                    }
                     if let Some((refresh_key, _, stage_seq)) = hoisted_epochs {
                         let moved = crate::descriptor::stage::moved();
                         self.staged_memo.observe_move(moved);
