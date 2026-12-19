@@ -388,7 +388,9 @@ $preservedLarpKeys = @(
     'LARP_LIGHTING_SPLIT',
     'LARP_BUNDLE_RUNS',
     'LARP_SEND_AS_PREPARED',
-    'LARP_CARD_TIMES'
+    'LARP_CARD_TIMES',
+    'LARP_DLSS_INT8_FG',
+    'LARP_PERF_OVERLAY'
 )
 $userLarpOverrides = @{}
 foreach ($k in $preservedLarpKeys) {
@@ -450,7 +452,8 @@ if ($lcfg.upscaler -eq 'dlss' -and $gpuVendor -eq 'nvidia') {
     if ($lcfg.dlss_int8 -ne 'off' -and (Test-Path -LiteralPath (Join-Path $root 'dlss-int8\dlssg_sm86.dll'))) {
         $env:LARP_DLSS_INT8     = $lcfg.dlss_int8
         $env:LARP_DLSS_INT8_DIR = Join-Path $root 'dlss-int8'
-        $env:LARP_DLSS_INT8_FG  = '0'
+        $useSm86Fg = ($lcfg.frame_gen -ne 'off' -and $lcfg.frame_generator -eq 'dlss' -and $gpuName -match 'RTX\s*(20|30)')
+        $env:LARP_DLSS_INT8_FG  = if ($useSm86Fg) { '1' } else { '0' }
     } else {
         $env:LARP_DLSS_INT8     = 'off'
         if ($lcfg.dlss_preset -and $lcfg.dlss_preset -ne 'default') {
@@ -535,7 +538,7 @@ if ($vramTotalMiB -le 6656) {
     $env:LARP_SMART_TRIM            = 'auto'
 }
 
-# Zero-visual-loss CPU/GPU throughput optimizations + VODKA v0.7.7 Turbo + Smart Trim
+# Zero-visual-loss CPU/GPU throughput optimizations + VODKA v0.8.1 Turbo + Smart Trim
 $env:LARP_COALESCE_SENDS        = '1'
 $env:LARP_ASYNC_COMPUTE         = '1'
 if ($lcfg.engine_boost) {
@@ -574,7 +577,7 @@ foreach ($k in $preservedLarpKeys) {
     }
 }
 $abSuffix = if ($abActive.Count -gt 0) { " | A/B: $($abActive -join ', ')" } else { '' }
-$boostLabel = if ($lcfg.engine_boost) { "ON (v0.7.7 VSH5 + BLAS Compact + 4MB Copy Slabs + CPU-Prep Trim + Auto Smart Trim)$abSuffix" } else { "Standard$abSuffix" }
+$boostLabel = if ($lcfg.engine_boost) { "ON (v0.8.1 Parallel Subrender + VSH5 + BLAS Compact + 2-Worker AsyncClose + Auto Smart Trim)$abSuffix" } else { "Standard$abSuffix" }
 Write-Host '====================================================================' -ForegroundColor Cyan
 Write-Host " SeFruitProject — $($lcfg.preset.ToUpper()) ($($lcfg.resolution) | $($lcfg.upscaler.ToUpper()) $($lcfg.upscaler_mode) | $($lcfg.frame_generator.ToUpper()) FG $($lcfg.frame_gen))" -ForegroundColor Cyan
 Write-Host '====================================================================' -ForegroundColor Cyan
