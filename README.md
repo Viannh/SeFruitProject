@@ -15,15 +15,15 @@
 
 <p align="center">
   <a href="https://github.com/Viannh/SeFruitProject/releases/latest">
-    <img src="https://img.shields.io/badge/⬇_Download_Latest_Release-v1.7.2_Windows_x64-ff3f9e?style=for-the-badge&logo=github" alt="Download Latest Release" />
+    <img src="https://img.shields.io/badge/⬇_Download_Latest_Release-v1.8.0_Windows_x64-ff3f9e?style=for-the-badge&logo=github" alt="Download Latest Release" />
   </a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-ff3f9e?style=for-the-badge" alt="GPL-3.0" />
-  <img src="https://img.shields.io/badge/Engine-VODKA%20v0.7.7%20%2B%20CPU--Prep%20v1.7.2-22d3ee?style=for-the-badge" alt="VODKA v0.7.7 + v1.7.2" />
+  <img src="https://img.shields.io/badge/Engine-VODKA%20v0.8.1%20%2B%20SeFruit%20v1.8.0-22d3ee?style=for-the-badge" alt="VODKA v0.8.1 + v1.8.0" />
   <img src="https://img.shields.io/badge/GPU-NVIDIA%20RTX%206GB%2B%20%7C%20AMD%20%7C%20Intel-34d399?style=for-the-badge" alt="RTX 6GB+" />
-  <img src="https://img.shields.io/badge/1080p_Sweet_Spot-DLSS%20Balanced%20%2B%20XeSS%20FG%202x%20(73--78%20FPS)-fbbf24?style=for-the-badge" alt="DLSS Balanced + XeSS FG 2x" />
+  <img src="https://img.shields.io/badge/1080p_Sweet_Spot-DLSS%20Balanced%20%2B%20XeSS%20FG%202x%20(64--78%20FPS)-fbbf24?style=for-the-badge" alt="DLSS Balanced + XeSS FG 2x" />
   <img src="https://img.shields.io/badge/VRAM_Guard-Auto%20Smart%20Trim%20%2B%20F12%20Flush-a78bfa?style=for-the-badge" alt="Auto Smart Trim" />
 </p>
 
@@ -35,40 +35,40 @@
 
 ---
 
-## 📸 Live In-Game Testing Gallery (`v1.7.1 – v1.7.2` · RTX 3060 Laptop 6 GB · `1920×1080`)
+## 📸 Live In-Game Testing Gallery (`v1.7.1 – v1.8.0` · RTX 3060 Laptop 6 GB · `1920×1080`)
 
-All screenshots below were captured directly from live gameplay runs with the built-in performance overlay enabled on an **ASUS ROG Strix G513RM** (*AMD Ryzen 7 6800H · NVIDIA RTX 3060 Laptop 6 GB [5.1 GB WDDM budget] · 32 GB DDR5 · Windows 11*).
+All screenshots below were captured directly from live gameplay runs with the built-in performance overlay enabled on an **ASUS ROG Strix G513RM** (*AMD Ryzen 7 6800H · NVIDIA RTX 3060 Laptop 6 GB [5.0–5.1 GB WDDM budget] · 32 GB DDR5 · Windows 11*).
 
 <table>
   <tr>
     <td align="center" width="50%">
+      <img src="assets/screenshots/v180_balanced_fg2x_airport.jpg" alt="v1.8.0 VODKA 0.8.1 1080p DLSS Balanced + XeSS FG 2x — 64 FPS (32 real), VRAM 4.8/5.0 GB" width="100%" /><br/>
+      <b>🚀 Latest (v1.8.0 / VODKA 0.8.1): 1080p DLSS Balanced (<code>1120×624</code>) + XeSS FG 2x</b><br/>
+      <code>64 FPS (32 real) · 1% low 20 · VRAM 4.8/5.0 GB · -90% hitches · flat frametime</code>
+    </td>
+    <td align="center" width="50%">
       <img src="assets/screenshots/v172_balanced_fg2x_street.jpg" alt="v1.7.2 1080p DLSS Balanced + XeSS FG 2x — 39 (78) FPS" width="100%" /><br/>
-      <b>⭐ Recommended (v1.7.2): 1080p DLSS Balanced (<code>1120×624</code>) + XeSS FG 2x</b><br/>
+      <b>⭐ Open Street (v1.7.2): 1080p DLSS Balanced (<code>1120×624</code>) + XeSS FG 2x</b><br/>
       <code>39 (78) FPS · 25.6 ms · VRAM 5.0/5.1 GB</code>
     </td>
+  </tr>
+  <tr>
     <td align="center" width="50%">
       <img src="assets/screenshots/v172_balanced_fg2x_garage.jpg" alt="1080p DLSS Balanced + Tex 1-down + XeSS FG 2x — 36 (73) FPS" width="100%" /><br/>
       <b>⭐ Recommended: Vice City Garage &amp; Foliage Sharpness</b><br/>
       <code>36 (73) FPS · 27.8 ms · Tex 1-down · VRAM 5.0/5.1 GB</code>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="50%">
       <img src="assets/screenshots/v172_balanced_fg2x_city.jpg" alt="1080p DLSS Balanced Vice City Street — 37 (74) FPS" width="100%" /><br/>
       <b>⭐ Recommended: Vice City Street (Balanced + XeSS FG 2x)</b><br/>
       <code>37 (74) FPS · 26.9 ms · p95 33.3 ms · 0 Crashes</code>
     </td>
+  </tr>
+  <tr>
     <td align="center" width="50%">
       <img src="assets/screenshots/v171_perf_fg2x_highway.jpg" alt="1080p DLSS Performance + XeSS FG 2x Highway — 37 (74) FPS" width="100%" /><br/>
       <b>Max Headroom Mode: 1080p DLSS Performance (<code>848×480</code>) + XeSS FG 2x</b><br/>
       <code>37 (74) FPS · 27.1 ms · VRAM 4.3/5.0 GB</code>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="assets/screenshots/v171_quality_native_waterfront.jpg" alt="1080p DLSS Quality Native FG OFF Waterfront — 39 FPS" width="100%" /><br/>
-      <b>Native HD Test: 1080p DLSS Quality (<code>1280×720</code>) · FG OFF</b><br/>
-      <code>39 FPS Native · 25.8 ms · VRAM 4.4/5.1 GB</code>
     </td>
     <td align="center" width="50%">
       <img src="assets/screenshots/v171_quality_native_rain.jpg" alt="1080p DLSS Quality Native FG OFF Vice City Rain — 30 FPS" width="100%" /><br/>
@@ -82,7 +82,27 @@ All screenshots below were captured directly from live gameplay runs with the bu
 
 ## 📊 Real-World Benchmarks & Verified A/B Telemetry
 
-All metrics below are extracted directly from real `SeFruitProject` session logs and `nvidia-smi` CSVs on **Ryzen 7 6800H + RTX 3060 Laptop 6 GB** with warm shader cache (`7,997–8,264` pipelines, `shader_misses=0`).
+All metrics below are extracted directly from real `SeFruitProject` session logs and `nvidia-smi` CSVs on **Ryzen 7 6800H + RTX 3060 Laptop 6 GB** (`1920×1080`, warm shader cache).
+
+### 0. `v1.8.0` (`VODKA v0.8.1` + Custom SeFruit) vs `v1.7.2` Live Comparison
+
+Matched `1080p DLSS Balanced (1120×624)` + `DLSS INT8 m-perf` + `Tex 1-down` + `XeSS FG 2x` on heavy Vice City Airport world load (`~5,000–5,100 avg draws/frame`):
+
+| Live Metric (RTX 3060 Laptop 6 GB) | **`v1.7.2`** (`VODKA v0.7.7`) | **`v1.8.0`** (`VODKA v0.8.1` + Custom SeFruit) | Verified Delta |
+|---|---:|---:|---|
+| **Avg Draws / frame (heavy)** | `5,012` (`3,843–6,043`) | **`5,116`** (`4,728–6,490`) | *Slightly heavier load* |
+| **Base FPS (heavy avg / min–max)** | `30.34 FPS` (`27.8–33.8`) | **`32.48 FPS` (`31.4–33.6`)** | **`+2.14 FPS (+7.1%)` · min `+3.6 FPS`** |
+| **XeSS FG 2x Shown FPS** | `63.73 FPS` (`>50ms: 56`, `>100ms: 4`) | **`65.25 FPS` (`>50ms: 14`, `>100ms: 0`)** | **`-75%` >50ms · `0` freezes >100ms** |
+| **Frame Time (med / p95 / p99)** | `30.48 / 42.26 / 59.95 ms` | **`30.09 / 36.25 / 44.41 ms`** | **`p95 -14.2%` · `p99 -25.9%`** |
+| **Worst Frame (`max_dt`)** | `178.1 ms` | **`73.9 ms`** | **`-58.5%` shorter worst frame** |
+| **CPU Prepare** | `8.35 ms` (`1.666 ms/1k`) | **`5.43 ms` (`1.061 ms/1k`)** | **`-35.0%` (`-36.3%` per 1k draws)** |
+| **Hitches ≥ 50 ms (heavy / all)** | `20` / `27` | **`2` / `9`** | **`-90%` heavy hitches (10× fewer!)** |
+| **Peak VRAM (`nvidia-smi` / `card_mb`)** | `5,861 MiB` / `5,366 MB` | **`5,520 MiB` / `4,923 MB`** | **`-341 MiB Peak` / `-443 MB card_mb`** |
+| **Live HUD 1% Low / Avg GPU Util** | `15 FPS` / `85.5%` | **`20 FPS` / `91.7%`** | **`+33%` 1% low · CPU bottleneck lifted** |
+
+> [!TIP]
+> **XeSS FG 2x vs DLSS-G SM86 2x (`dlssg_for_sm86 v0.4.3-bugfix2` + Streamline 2.14.16) on 6 GB VRAM:**  
+> Live A/B testing confirmed `DLSS-G SM86 2x` boots cleanly with `hudless=true` and saves `-84 to -127 MB` VRAM (`PeakVRAM 5,777 vs 5,861 MiB`), while stock `XeSS FG 2x` remains smoother on 6 GB (`30.34 vs 28.68` base FPS, `p95 42.26 vs 49.32 ms`) and is kept as the default. `run-sefruit.ps1` now automatically enables `LARP_DLSS_INT8_FG=1` whenever you select `DLSS` as Frame Generator on RTX 20/30 GPUs.
 
 ### 1. `v1.7.1 – v1.7.2` Controlled A/B CPU-Prep & Multi-Worker `AsyncClose` Results
 
